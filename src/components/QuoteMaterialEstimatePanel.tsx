@@ -1,0 +1,369 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { AlertCircle, Loader2, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+export type EstimateRow = {
+  id?: string;
+  material_name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  notes: string;
+  catalog_material_id?: string | null;
+  source: 'ai' | 'manual';
+  sort_order: number;
+};
+
+type Props = {
+  quoteId: string;
+  quoteNumber: string;
+  quoteTitle: string;
+  designerId: string;
+  onClose: () => void;
+};
+
+const emptyRow = (sortOrder: number): EstimateRow => ({
+  material_name: '',
+  category: 'General',
+  quantity: 0,
+  unit: 'Nos',
+  notes: '',
+  catalog_material_id: null,
+  source: 'manual',
+  sort_order: sortOrder,
+});
+
+const creditMessage = (code: string) => {
+  if (code === 'STANDARD_SUBSCRIPTION_REQUIRED') return 'An active Standard subscription is required before estimating materials.';
+  if (code === 'AI_SUBSCRIPTION_REQUIRED') return 'An active AI subscription is required before estimating materials.';
+  if (code === 'AI_CREDITS_EXHAUSTED') return 'No AI credits remain this month. Top up or wait for the next period.';
+  if (code === 'PROVIDER_NOT_CONFIGURED') return 'AI provider is not configured yet.';
+  if (code === 'PROVIDER_BILLING_EXHAUSTED') return 'The OpenAI account has no billing credits remaining.';
+  if (code === 'PROVIDER_RATE_LIMITED') return 'The AI provider is rate-limited. Try again in a few minutes.';
+  return code || 'Could not estimate materials.';
+};
+
+const QuoteMaterialEstimatePanel: React.FC<Props> = ({
+  quoteId,
+  quoteNumber,
+  quoteTitle,
+  designerId,
+  onClose,
+}) => {
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [estimateId, setEstimateId] = useState<string | null>(null);
+  const [assumptions, setAssumptions] = useState<string[]>([]);
+  const [rows, setRows] = useState<EstimateRow[]>([]);
+
+  const loadSaved = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { data: estimate, error: estimateError } = await supabase
+        .from('quote_material_estimates')
+        .select('id, assumptions')
+        .eq('quote_id', quoteId)
+        .maybeSingle();
+      if (estimateError) throw estimateError;
+
+      if (!estimate) {
+        setEstimateId(null);
+        setAssumptions([]);
+        setRows([]);
+        return;
+      }
+
+      const { data: items, error: itemsError } = await supabase
+        .from('quote_material_estimate_items')
+        .select('id, material_name, category, quantity, unit, notes, catalog_material_id, source, sort_order')
+        .eq('estimate_id', estimate.id)
+        .order('sort_order', { ascending: true });
+      if (itemsError) throw itemsError;
+
+      setEstimateId(estimate.id);
+      setAssumptions(estimate.assumptions || []);
+      setRows((items || []).map((item) => ({
+        id: item.id,
+        material_name: item.material_name,
+        category: item.category,
+        quantity: Number(item.quantity) || 0,
+        unit: item.unit,
+        notes: item.notes || '',
+        catalog_material_id: item.catalog_material_id,
+        source: item.source === 'manual' ? 'manual' : 'ai',
+        sort_order: item.sort_order,
+      })));
+    } catch (caught: any) {
+      setError(caught.message || 'Could not load saved estimate.');
+    } finally {
+      setLoading(false);
+    }
+  }, [quoteId]);
+
+  useEffect(() => {
+    void loadSaved();
+  }, [loadSaved]);
+
+  const generate = async () => {
+    if (rows.length > 0 && !window.confirm('Regenerate and replace the current material list? Unsaved edits will be lost until you save again.')) {
+      return;
+    }
+    setGenerating(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke('quote-material-estimate', {
+        body: { quoteId },
+      });
+      if (fnError) throw new Error(fnError.message || 'Could not estimate materials.');
+      if (data?.error) throw new Error(creditMessage(String(data.error)));
+
+      const materials = Array.isArray(data?.materials) ? data.materials : [];
+      setAssumptions(Array.isArray(data?.assumptions) ? data.assumptions : []);
+      setRows(materials.map((item: any, index: number) => ({
+        material_name: String(item.material_name || ''),
+        category: String(item.category || 'General'),
+        quantity: Number(item.quantity) || 0,
+        unit: String(item.unit || 'Nos'),
+        notes: String(item.notes || ''),
+        catalog_material_id: item.catalog_material_id || null,
+        source: 'ai' as const,
+        sort_order: index,
+      })));
+      setSuccess('Material list generated. Review quantities, then save.');
+    } catch (caught: any) {
+      setError(caught.message || 'Could not estimate materials.');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const save = async () => {
+    const cleaned = rows
+      .map((row, index) => ({ ...row, sort_order: index, material_name: row.material_name.trim() }))
+      .filter((row) => row.material_name.length > 0);
+    if (!cleaned.length) {
+      setError('Add at least one material before saving.');
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const { data: upserted, error: upsertError } = await supabase
+        .from('quote_material_estimates')
+        .upsert({
+          quote_id: quoteId,
+          designer_id: designerId,
+          status: 'saved',
+          assumptions,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'quote_id' })
+        .select('id')
+        .single();
+      if (upsertError || !upserted) throw upsertError || new Error('Could not save estimate.');
+
+      await supabase.from('quote_material_estimate_items').delete().eq('estimate_id', upserted.id);
+
+      const { error: insertError } = await supabase.from('quote_material_estimate_items').insert(
+        cleaned.map((row) => ({
+          estimate_id: upserted.id,
+          catalog_material_id: row.catalog_material_id || null,
+          material_name: row.material_name,
+          category: row.category.trim() || 'General',
+          quantity: row.quantity,
+          unit: row.unit.trim() || 'Nos',
+          notes: row.notes.trim() || null,
+          source: row.source,
+          sort_order: row.sort_order,
+        }))
+      );
+      if (insertError) throw insertError;
+
+      setEstimateId(upserted.id);
+      setSuccess('Material estimate saved with this quotation.');
+      await loadSaved();
+    } catch (caught: any) {
+      setError(caught.message || 'Could not save estimate.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateRow = (index: number, patch: Partial<EstimateRow>) => {
+    setRows((previous) => previous.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between border-b border-stone-200 px-5 py-4">
+          <div>
+            <h2 className="text-xl font-semibold text-[#172B45]">Material estimate</h2>
+            <p className="mt-1 text-sm text-gray-500">{quoteNumber} · {quoteTitle}</p>
+            <p className="mt-1 text-xs text-gray-500">Based on quotation measurements. Designer-only — not shown to customers.</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-gray-100" aria-label="Close">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {loading ? (
+            <div className="flex min-h-[240px] items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-primary-600" />
+            </div>
+          ) : (
+            <>
+              {error && (
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+              {success && (
+                <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{success}</div>
+              )}
+
+              {assumptions.length > 0 && (
+                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                  <p className="text-sm font-semibold text-amber-900">Assumptions</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">
+                    {assumptions.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {rows.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-6 py-12 text-center">
+                  <p className="text-sm text-gray-600">No material estimate yet for this quotation.</p>
+                  <button
+                    type="button"
+                    onClick={() => void generate()}
+                    disabled={generating}
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#D96C4D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#c55d40] disabled:opacity-60"
+                  >
+                    {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                    Estimate materials
+                  </button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-stone-200">
+                  <table className="min-w-full text-left text-sm">
+                    <thead className="bg-stone-50 text-xs uppercase tracking-wide text-gray-500">
+                      <tr>
+                        <th className="px-3 py-3">Material</th>
+                        <th className="px-3 py-3">Category</th>
+                        <th className="px-3 py-3">Quantity</th>
+                        <th className="px-3 py-3">Unit</th>
+                        <th className="px-3 py-3">Notes</th>
+                        <th className="px-3 py-3" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, index) => (
+                        <tr key={`${row.id || 'new'}-${index}`} className="border-t border-stone-100">
+                          <td className="px-3 py-2">
+                            <input
+                              value={row.material_name}
+                              onChange={(event) => updateRow(index, { material_name: event.target.value, source: row.source === 'ai' ? 'ai' : 'manual' })}
+                              className="w-full min-w-[10rem] rounded-lg border border-gray-300 px-2 py-1.5"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={row.category}
+                              onChange={(event) => updateRow(index, { category: event.target.value })}
+                              className="w-full min-w-[8rem] rounded-lg border border-gray-300 px-2 py-1.5"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={row.quantity}
+                              onChange={(event) => updateRow(index, { quantity: Number(event.target.value) || 0 })}
+                              className="w-24 rounded-lg border border-gray-300 px-2 py-1.5"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={row.unit}
+                              onChange={(event) => updateRow(index, { unit: event.target.value })}
+                              className="w-20 rounded-lg border border-gray-300 px-2 py-1.5"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={row.notes}
+                              onChange={(event) => updateRow(index, { notes: event.target.value })}
+                              className="w-full min-w-[12rem] rounded-lg border border-gray-300 px-2 py-1.5"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <button
+                              type="button"
+                              onClick={() => setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index))}
+                              className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                              aria-label="Remove row"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 px-5 py-4">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void generate()}
+              disabled={generating || loading}
+              className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-[#172B45] hover:bg-stone-50 disabled:opacity-60"
+            >
+              {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {rows.length ? 'Regenerate' : 'Estimate materials'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRows((previous) => [...previous, emptyRow(previous.length)])}
+              className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-[#172B45] hover:bg-stone-50"
+            >
+              <Plus className="h-4 w-4" />
+              Add row
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={saving || loading || rows.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#D96C4D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#c55d40] disabled:opacity-60"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {estimateId ? 'Save estimate' : 'Save estimate'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default QuoteMaterialEstimatePanel;

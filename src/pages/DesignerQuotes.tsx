@@ -6,6 +6,7 @@ import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import { supabase } from '../lib/supabase';
 import { downloadFileFromStorage } from '../utils/downloadFile';
 import QuoteMessagingPanel from '../components/QuoteMessagingPanel';
+import QuoteMaterialEstimatePanel from '../components/QuoteMaterialEstimatePanel';
 import BankTransferReview from '../components/payments/BankTransferReview';
 
 interface Quote {
@@ -31,6 +32,8 @@ interface Quote {
   notes: string;
   created_at: string;
   updated_at: string;
+  customer_accepted?: boolean;
+  acceptance_date?: string;
   design_image_url?: string | null;
   project: {
     project_name: string;
@@ -64,6 +67,7 @@ const DesignerQuotes = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
+  const [estimateQuote, setEstimateQuote] = useState<Quote | null>(null);
   const [showMessages, setShowMessages] = useState(false);
   const [changeRequests, setChangeRequests] = useState<Record<string, any[]>>({});
   const [unreadMessages, setUnreadMessages] = useState<Record<string, number>>({});
@@ -191,6 +195,12 @@ const DesignerQuotes = () => {
   };
 
   const handleDeleteQuote = async (id: string) => {
+    const quote = quotes.find((entry) => entry.id === id);
+    if (quote?.customer_accepted || quote?.status === 'accepted') {
+      setError('Accepted quotations cannot be deleted.');
+      return;
+    }
+
     if (!confirm('Are you sure you want to delete this quote? This action cannot be undone.')) {
       return;
     }
@@ -521,7 +531,7 @@ const DesignerQuotes = () => {
                     </div>
                   )}
 
-                  <div className="flex space-x-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={async () => {
                         const { data: itemsData } = await supabase
@@ -531,9 +541,17 @@ const DesignerQuotes = () => {
                           .order('created_at', { ascending: true });
                         setSelectedQuote({ ...quote, items: itemsData || [] });
                       }}
-                      className={`flex-1 ${quote.customer_accepted ? 'bg-green-500 hover:bg-green-600' : 'bg-primary-500 hover:bg-primary-600'} text-white py-2 px-3 rounded-lg font-medium transition-colors flex items-center justify-center space-x-1`}
+                      className={`inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-xs font-semibold text-white transition-colors ${quote.customer_accepted ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'}`}
                     >
-                      <span>{quote.customer_accepted ? 'View Confirmed' : 'View'}</span>
+                      {quote.customer_accepted ? 'View confirmed' : 'View'}
+                    </button>
+
+                    <button
+                      onClick={() => setEstimateQuote(quote)}
+                      className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-[#D96C4D] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#c55d40]"
+                      title="Estimate materials"
+                    >
+                      Materials
                     </button>
                     
                     <button
@@ -541,12 +559,12 @@ const DesignerQuotes = () => {
                         setSelectedQuote(quote);
                         setShowMessages(true);
                       }}
-                      className="bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded-lg font-medium transition-colors relative"
+                      className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700 transition-colors hover:bg-sky-100"
                       title="Messages"
                     >
-                      <MessageSquare className="w-4 h-4" />
+                      <MessageSquare className="h-3.5 w-3.5" />
                       {unreadMessages[quote.id] > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
                           {unreadMessages[quote.id]}
                         </span>
                       )}
@@ -556,28 +574,30 @@ const DesignerQuotes = () => {
                       <>
                         {quote.project_id && <button
                           onClick={() => navigate(`/generate-quote/${quote.project_id}`)}
-                          className="bg-secondary-500 hover:bg-secondary-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100"
                           title="Edit"
                         >
-                          <Edit className="w-4 h-4" />
+                          <Edit className="h-3.5 w-3.5" />
                         </button>}
                         <button
                           onClick={() => handleSendQuote(quote.id)}
-                          className="bg-green-500 hover:bg-green-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
                           title="Send to Customer"
                         >
-                          <Send className="w-4 h-4" />
+                          <Send className="h-3.5 w-3.5" />
                         </button>
                       </>
                     )}
                     
-                    <button
-                      onClick={() => handleDeleteQuote(quote.id)}
-                      className="bg-red-500 hover:bg-red-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {!quote.customer_accepted && quote.status !== 'accepted' && (
+                      <button
+                        onClick={() => handleDeleteQuote(quote.id)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"
+                        title="Delete"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 
@@ -815,10 +835,16 @@ const DesignerQuotes = () => {
           </div>
         )}
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <button
+            onClick={() => setEstimateQuote(selectedQuote)}
+            className="inline-flex h-9 items-center rounded-md bg-[#D96C4D] px-3 text-sm font-semibold text-white hover:bg-[#c55d40]"
+          >
+            Estimate materials
+          </button>
           <button
             onClick={() => setSelectedQuote(null)}
-            className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-medium hover:bg-gray-300"
+            className="inline-flex h-9 items-center rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             Close
           </button>
@@ -835,6 +861,16 @@ const DesignerQuotes = () => {
             <QuoteMessagingPanel quoteId={selectedQuote.id} role="designer" onClose={() => { setShowMessages(false); setSelectedQuote(null); fetchQuotes(); }} />
           </div>
         </div>
+      )}
+
+      {estimateQuote && designer && (
+        <QuoteMaterialEstimatePanel
+          quoteId={estimateQuote.id}
+          quoteNumber={estimateQuote.quote_number}
+          quoteTitle={estimateQuote.title}
+          designerId={designer.id}
+          onClose={() => setEstimateQuote(null)}
+        />
       )}
 
     </div>

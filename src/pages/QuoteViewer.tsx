@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { downloadFileFromStorage } from '../utils/downloadFile';
+import { useDesignerProfile } from '../hooks/useDesignerProfile';
+import QuoteMaterialEstimatePanel from '../components/QuoteMaterialEstimatePanel';
 
 const MATERIAL_IMAGES: Record<string, string> = {
   'Clear Glass - 5mm': 'https://images.pexels.com/photos/54086/rain-raindrops-windowpane-window-54086.png?auto=compress&cs=tinysrgb&w=200&h=200',
@@ -68,6 +70,7 @@ interface QuoteItem {
 
 interface Quote {
   id: string;
+  designer_id: string;
   quote_number: string;
   title: string;
   description: string;
@@ -105,10 +108,12 @@ const QuoteViewer = () => {
   const quoteId = searchParams.get('id');
   const navigate = useNavigate();
   const printRef = useRef<HTMLDivElement>(null);
+  const { designer } = useDesignerProfile();
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showEstimate, setShowEstimate] = useState(false);
 
   useEffect(() => {
     if (quoteId) {
@@ -402,13 +407,23 @@ const QuoteViewer = () => {
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back
             </button>
-            <button
-              onClick={handleDownloadPDF}
-              className="bg-primary-500 hover:bg-primary-600 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download PDF</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {designer && quote && designer.id === quote.designer_id && (
+                <button
+                  onClick={() => setShowEstimate(true)}
+                  className="bg-[#D96C4D] hover:bg-[#c55d40] text-white px-6 py-2 rounded-lg font-medium transition-colors"
+                >
+                  Estimate materials
+                </button>
+              )}
+              <button
+                onClick={handleDownloadPDF}
+                className="bg-primary-500 hover:bg-primary-600 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download PDF</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -662,6 +677,16 @@ const QuoteViewer = () => {
           </div>
         </div>
       </div>
+
+      {showEstimate && quote && designer && designer.id === quote.designer_id && (
+        <QuoteMaterialEstimatePanel
+          quoteId={quote.id}
+          quoteNumber={quote.quote_number}
+          quoteTitle={quote.title}
+          designerId={designer.id}
+          onClose={() => setShowEstimate(false)}
+        />
+      )}
     </div>
   );
 };

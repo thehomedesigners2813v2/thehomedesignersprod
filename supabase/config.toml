@@ -37,6 +37,9 @@ verify_jwt = true
 [functions.ai-quotation-save-draft]
 verify_jwt = true
 
+[functions.quote-material-estimate]
+verify_jwt = true
+
 [functions.quote-payment-create]
 verify_jwt = true
 
