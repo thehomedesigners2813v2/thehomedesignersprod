@@ -148,10 +148,6 @@ const DesignerQuoteGenerator = () => {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session) throw new Error('Your session expired. Please sign in again and retry saving.');
 
-      // #region agent log
-      fetch('http://127.0.0.1:7819/ingest/42997465-6832-41bf-ac6f-15487a440669',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'ee38ed'},body:JSON.stringify({sessionId:'ee38ed',runId:'post-fix',hypothesisId:'B',location:'DesignerQuoteGenerator.tsx:handleSave:beforeInsert',message:'offline/project quote insert attempt',data:{offline,status,designerId:designer.id,hasProjectId:!offline,quoteType:offline?'offline':'project',hasSession:Boolean(sessionData.session),supabaseHost:(import.meta.env.VITE_SUPABASE_URL||'').replace(/^https?:\/\//,'')},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
-
       const { data: quote, error: quoteError } = await supabase.from('designer_quotes').insert([{
         designer_id: designer.id,
         project_id: offline ? null : customer!.id,
@@ -173,11 +169,6 @@ const DesignerQuoteGenerator = () => {
         terms_and_conditions: quoteData.terms_and_conditions,
         notes: quoteData.notes,
       }]).select('id').single();
-
-      // #region agent log
-      if (quoteError) { fetch('http://127.0.0.1:7819/ingest/42997465-6832-41bf-ac6f-15487a440669',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'ee38ed'},body:JSON.stringify({sessionId:'ee38ed',runId:'post-fix',hypothesisId:'B_C',location:'DesignerQuoteGenerator.tsx:handleSave:quoteError',message:'designer_quotes insert failed',data:{code:(quoteError as any).code,message:quoteError.message,details:(quoteError as any).details,hint:(quoteError as any).hint,status:(quoteError as any).status,offline,action:status},timestamp:Date.now()})}).catch(()=>{}); }
-      else { fetch('http://127.0.0.1:7819/ingest/42997465-6832-41bf-ac6f-15487a440669',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'ee38ed'},body:JSON.stringify({sessionId:'ee38ed',runId:'post-fix',hypothesisId:'B_C',location:'DesignerQuoteGenerator.tsx:handleSave:quoteOk',message:'designer_quotes insert ok',data:{quoteId:quote?.id,offline,action:status},timestamp:Date.now()})}).catch(()=>{}); }
-      // #endregion
 
       if (quoteError) throw quoteError;
 
@@ -214,9 +205,6 @@ const DesignerQuoteGenerator = () => {
         : (status === 'sent' ? 'Quote sent successfully.' : 'Draft saved successfully.'));
       setTimeout(() => navigate('/designer-quotes'), 1200);
     } catch (caught) {
-      // #region agent log
-      fetch('http://127.0.0.1:7819/ingest/42997465-6832-41bf-ac6f-15487a440669',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'ee38ed'},body:JSON.stringify({sessionId:'ee38ed',runId:'post-fix',hypothesisId:'D',location:'DesignerQuoteGenerator.tsx:handleSave:catch',message:'save quote caught',data:{name:caught instanceof Error ? caught.name : typeof caught,message:readSaveError(caught),offline,isNameNotResolved:String((caught as any)?.message||caught||'').includes('Failed to fetch')||String((caught as any)?.message||'').toLowerCase().includes('network')},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       setError(readSaveError(caught));
     } finally {
       savingRef.current = false;
