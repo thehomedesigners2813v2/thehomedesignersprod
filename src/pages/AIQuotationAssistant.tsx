@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import { usePlanAccess } from '../hooks/usePlanAccess';
 import { useVoiceInput } from '../hooks/useVoiceInput';
+import { assertAiCreditsForAttempt } from '../lib/aiCredits';
 import { supabase } from '../lib/supabase';
 import { generateQuotePdf } from '../utils/generateQuotePdf';
 
@@ -27,7 +28,7 @@ const friendlyError = (message: string) => {
   if (message.includes('Edge Function returned a non-2xx status code')) return 'The AI quotation service encountered an error. Please try again or contact support if it persists.';
   if (message.includes('STANDARD_SUBSCRIPTION_REQUIRED')) return 'An active Standard subscription is required before using AI quotations.';
   if (message.includes('AI_SUBSCRIPTION_REQUIRED')) return 'Choose an active AI add-on plan before generating a quotation.';
-  if (message.includes('AI_CREDITS_EXHAUSTED')) return 'You have no AI credits remaining for this billing period.';
+  if (message.includes('AI_CREDITS_EXHAUSTED')) return 'Your AI credits for this billing period have expired (0 remaining). Top up your AI plan or wait for the next period.';
   if (message.includes('PROVIDER_NOT_CONFIGURED')) return 'AI provider is not configured yet. An admin must set the vision model and enable AI in settings.';
   if (message.includes('PROVIDER_AUTH_FAILED')) return 'The AI provider rejected the API key. An admin must update the OpenAI API key secret.';
   if (message.includes('PROVIDER_MODEL_UNAVAILABLE')) return 'The configured vision model is unavailable. An admin must set a valid model ID in settings.';
@@ -138,8 +139,26 @@ const AIQuotationAssistant = () => {
   }, []);
 
   const generate = async () => {
-    if (!uploadPath || !projectId) return;
-    setError(null); setSuccess(null); setStage(3); setIsProcessing(true);
+    if (!uploadPath || !projectId || !designer) return;
+    setError(null); setSuccess(null);
+    try {
+      const { notice } = await assertAiCreditsForAttempt(designer.id);
+      if (notice.level === 'exhausted') {
+        setError(notice.message);
+        return;
+      }
+      if (notice.level === 'low' && notice.message) {
+        setError(notice.message);
+        if (!window.confirm(`${notice.message}\n\nContinue generating this AI quotation?`)) {
+          return;
+        }
+      }
+    } catch {
+      setError('Could not check your AI credits. Please try again.');
+      return;
+    }
+
+    setStage(3); setIsProcessing(true);
     try {
       const { data: created, error: createError } = await supabase.functions.invoke('ai-quotation-create', { body: { projectId, sourceFilePath: uploadPath, sourceFileType: file?.type, sourceFileSize: file?.size, requirementsText: requirements.trim(), pricingProfile } });
       if (createError || !created?.jobId) throw new Error(friendlyError(created?.error || createError?.message || 'Could not start generation.'));

@@ -12,6 +12,7 @@ import QuoteTemplateSelector from '../components/QuoteTemplateSelector';
 import VoiceItemInput, { VoiceAddedItem } from '../components/VoiceItemInput';
 import ModularVoiceInput from '../components/ModularVoiceInput';
 import { generateQuoteItemsFromTemplate, type HomeTemplate, type KitchenShape, type ScopeLevel } from '../data/quoteTemplates';
+import { assertAiCreditsForAttempt } from '../lib/aiCredits';
 import { calculateItem, itemRate } from '../utils/quoteItemCalculation';
 
 export interface Material {
@@ -231,19 +232,20 @@ const DesignerQuoteGenerator = () => {
       setError('Buy an AI credit plan before using Create with AI.');
       return;
     }
-    const { data: period } = await supabase
-      .from('ai_credit_periods')
-      .select('credits_granted, credits_reserved, credits_consumed, credits_refunded, period_end')
-      .eq('designer_id', designer.id)
-      .order('period_start', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const periodOpen = period?.period_end ? new Date(period.period_end).getTime() > Date.now() : false;
-    const remaining = periodOpen
-      ? Number(period.credits_granted) - Number(period.credits_consumed)
-      : 0;
-    if (remaining < 1) {
-      setError('You have no AI credits left. Buy an AI credit plan before using Create with AI.');
+    try {
+      const { notice } = await assertAiCreditsForAttempt(designer.id);
+      if (notice.level === 'exhausted') {
+        setError(notice.message);
+        return;
+      }
+      if (notice.level === 'low' && notice.message) {
+        setError(notice.message);
+        if (!window.confirm(`${notice.message}\n\nContinue with Create with AI?`)) {
+          return;
+        }
+      }
+    } catch {
+      setError('Could not check your AI credits. Please try again.');
       return;
     }
     navigate(`/ai-quotation/${projectId}`);

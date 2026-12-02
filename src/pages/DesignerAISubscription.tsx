@@ -126,7 +126,7 @@ const DesignerAISubscription = () => {
         <div className="mb-8">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary-600">AI add-on</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">AI Quotation Subscription</h1>
-          <p className="mt-2 max-w-2xl text-slate-600">Generate quotations from floor plans using AI. Each plan includes monthly credits — one credit equals one AI quotation generation.</p>
+          <p className="mt-2 max-w-2xl text-slate-600">Generate quotations and material estimates with AI. Each plan includes monthly credits — one credit equals one AI quotation or one material estimate. You will be warned when fewer than 5 credits remain.</p>
         </div>
 
         {error && <div className="mb-6 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle className="h-4 w-4 shrink-0" />{error}</div>}
@@ -189,7 +189,7 @@ const DesignerAISubscription = () => {
                 <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
                   <li className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    <span>{plan.monthly_credits} AI quotation credits per month</span>
+                    <span>{plan.monthly_credits} AI credits per month (quotation or material estimate)</span>
                   </li>
                   {(plan.features || []).filter((feature: string) => !/credits per month/i.test(feature)).map((feature: string, i: number) => (
                     <li key={i} className="flex items-start gap-2">

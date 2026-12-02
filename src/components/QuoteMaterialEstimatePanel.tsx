@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { assertAiCreditsForAttempt } from '../lib/aiCredits';
 import { supabase } from '../lib/supabase';
 
 export type EstimateRow = {
@@ -46,7 +47,7 @@ const emptyRow = (sortOrder: number): EstimateRow => ({
 const creditMessage = (code: string) => {
   if (code === 'STANDARD_SUBSCRIPTION_REQUIRED') return 'An active Standard subscription is required before estimating materials.';
   if (code === 'AI_SUBSCRIPTION_REQUIRED') return 'An active AI subscription is required before estimating materials.';
-  if (code === 'AI_CREDITS_EXHAUSTED') return 'No AI credits remain this month. Top up or wait for the next period.';
+  if (code === 'AI_CREDITS_EXHAUSTED') return 'Your AI credits for this billing period have expired (0 remaining). Top up your AI plan or wait for the next period.';
   if (code === 'PROVIDER_NOT_CONFIGURED') return 'AI provider is not configured yet.';
   if (code === 'PROVIDER_BILLING_EXHAUSTED') return 'The OpenAI account has no billing credits remaining.';
   if (code === 'PROVIDER_RATE_LIMITED') return 'The AI provider is rate-limited. Try again in a few minutes.';
@@ -67,6 +68,7 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [creditWarning, setCreditWarning] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [estimateId, setEstimateId] = useState<string | null>(null);
   const [assumptions, setAssumptions] = useState<string[]>([]);
@@ -140,8 +142,21 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
     }
     setGenerating(true);
     setError(null);
+    setCreditWarning(null);
     setSuccess(null);
     try {
+      const { notice } = await assertAiCreditsForAttempt(designerId);
+      if (notice.level === 'exhausted') {
+        setError(notice.message);
+        return;
+      }
+      if (notice.level === 'low' && notice.message) {
+        setCreditWarning(notice.message);
+        if (!window.confirm(`${notice.message}\n\nContinue with material estimate?`)) {
+          return;
+        }
+      }
+
       const { data, error: fnError } = await supabase.functions.invoke('quote-material-estimate', {
         body: { quoteId },
       });
@@ -283,6 +298,12 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
                 <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{error}</span>
+                </div>
+              )}
+              {creditWarning && !error && (
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{creditWarning}</span>
                 </div>
               )}
               {success && (
