@@ -21,6 +21,20 @@ interface CatalogMaterial {
   category: string | null
   unit: string
   description: string | null
+  base_price: number | null
+  discount_price: number | null
+  is_discounted: boolean | null
+}
+
+const catalogUnitRate = (material: CatalogMaterial | null | undefined) => {
+  if (!material) return 0
+  if (material.is_discounted && material.discount_price != null && Number.isFinite(Number(material.discount_price))) {
+    return Math.max(0, Math.round(Number(material.discount_price) * 100) / 100)
+  }
+  if (material.base_price != null && Number.isFinite(Number(material.base_price))) {
+    return Math.max(0, Math.round(Number(material.base_price) * 100) / 100)
+  }
+  return 0
 }
 
 interface ModelMaterial {
@@ -119,7 +133,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: catalog, error: catalogError } = await userClient
       .from('designer_material_prices')
-      .select('id, name, category, unit, description')
+      .select('id, name, category, unit, description, base_price, discount_price, is_discounted')
       .eq('designer_id', designer.id)
       .eq('is_available', true)
       .order('category')
@@ -246,11 +260,16 @@ Deno.serve(async (req: Request) => {
       .filter((item) => item.material_name?.trim() && Number.isFinite(item.quantity) && item.quantity >= 0)
       .map((item, index) => {
         const matched = matchMaterial(item.material_name, catalog || [])
+        const quantity = Math.round(item.quantity * 100) / 100
+        const unitRate = catalogUnitRate(matched)
         return {
           material_name: (matched?.name || item.material_name).trim().slice(0, 160),
           category: (matched?.category || item.category || 'General').trim().slice(0, 80),
-          quantity: Math.round(item.quantity * 100) / 100,
+          quantity,
           unit: (matched?.unit || item.unit || 'Nos').trim().slice(0, 40),
+          unit_rate: unitRate,
+          amount: Math.round(quantity * unitRate * 100) / 100,
+          rate_source: matched && unitRate > 0 ? 'catalog' as const : 'manual' as const,
           notes: (item.notes || '').trim().slice(0, 500),
           catalog_material_id: matched?.id || null,
           source: 'ai' as const,

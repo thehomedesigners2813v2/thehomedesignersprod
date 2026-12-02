@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -8,6 +8,9 @@ export type EstimateRow = {
   category: string;
   quantity: number;
   unit: string;
+  unit_rate: number;
+  amount: number;
+  rate_source: 'catalog' | 'manual' | 'ai_estimate';
   notes: string;
   catalog_material_id?: string | null;
   source: 'ai' | 'manual';
@@ -22,11 +25,18 @@ type Props = {
   onClose: () => void;
 };
 
+const roundMoney = (value: number) => Math.round((Number(value) || 0) * 100) / 100;
+
+const lineAmount = (quantity: number, unitRate: number) => roundMoney(quantity * unitRate);
+
 const emptyRow = (sortOrder: number): EstimateRow => ({
   material_name: '',
   category: 'General',
   quantity: 0,
   unit: 'Nos',
+  unit_rate: 0,
+  amount: 0,
+  rate_source: 'manual',
   notes: '',
   catalog_material_id: null,
   source: 'manual',
@@ -43,6 +53,9 @@ const creditMessage = (code: string) => {
   return code || 'Could not estimate materials.';
 };
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(amount);
+
 const QuoteMaterialEstimatePanel: React.FC<Props> = ({
   quoteId,
   quoteNumber,
@@ -58,6 +71,11 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
   const [estimateId, setEstimateId] = useState<string | null>(null);
   const [assumptions, setAssumptions] = useState<string[]>([]);
   const [rows, setRows] = useState<EstimateRow[]>([]);
+
+  const materialsSubtotal = useMemo(
+    () => roundMoney(rows.reduce((sum, row) => sum + lineAmount(row.quantity, row.unit_rate), 0)),
+    [rows]
+  );
 
   const loadSaved = useCallback(async () => {
     setLoading(true);
@@ -79,24 +97,32 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
 
       const { data: items, error: itemsError } = await supabase
         .from('quote_material_estimate_items')
-        .select('id, material_name, category, quantity, unit, notes, catalog_material_id, source, sort_order')
+        .select('id, material_name, category, quantity, unit, unit_rate, amount, rate_source, notes, catalog_material_id, source, sort_order')
         .eq('estimate_id', estimate.id)
         .order('sort_order', { ascending: true });
       if (itemsError) throw itemsError;
 
       setEstimateId(estimate.id);
       setAssumptions(estimate.assumptions || []);
-      setRows((items || []).map((item) => ({
-        id: item.id,
-        material_name: item.material_name,
-        category: item.category,
-        quantity: Number(item.quantity) || 0,
-        unit: item.unit,
-        notes: item.notes || '',
-        catalog_material_id: item.catalog_material_id,
-        source: item.source === 'manual' ? 'manual' : 'ai',
-        sort_order: item.sort_order,
-      })));
+      setRows((items || []).map((item) => {
+        const quantity = Number(item.quantity) || 0;
+        const unitRate = Number(item.unit_rate) || 0;
+        const rateSource = item.rate_source === 'catalog' || item.rate_source === 'ai_estimate' ? item.rate_source : 'manual';
+        return {
+          id: item.id,
+          material_name: item.material_name,
+          category: item.category,
+          quantity,
+          unit: item.unit,
+          unit_rate: unitRate,
+          amount: Number(item.amount) || lineAmount(quantity, unitRate),
+          rate_source: rateSource,
+          notes: item.notes || '',
+          catalog_material_id: item.catalog_material_id,
+          source: item.source === 'manual' ? 'manual' : 'ai',
+          sort_order: item.sort_order,
+        };
+      }));
     } catch (caught: any) {
       setError(caught.message || 'Could not load saved estimate.');
     } finally {
@@ -124,17 +150,25 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
 
       const materials = Array.isArray(data?.materials) ? data.materials : [];
       setAssumptions(Array.isArray(data?.assumptions) ? data.assumptions : []);
-      setRows(materials.map((item: any, index: number) => ({
-        material_name: String(item.material_name || ''),
-        category: String(item.category || 'General'),
-        quantity: Number(item.quantity) || 0,
-        unit: String(item.unit || 'Nos'),
-        notes: String(item.notes || ''),
-        catalog_material_id: item.catalog_material_id || null,
-        source: 'ai' as const,
-        sort_order: index,
-      })));
-      setSuccess('Material list generated. Review quantities, then save.');
+      setRows(materials.map((item: any, index: number) => {
+        const quantity = Number(item.quantity) || 0;
+        const unitRate = Number(item.unit_rate) || 0;
+        const rateSource = item.rate_source === 'catalog' || item.rate_source === 'ai_estimate' ? item.rate_source : 'manual';
+        return {
+          material_name: String(item.material_name || ''),
+          category: String(item.category || 'General'),
+          quantity,
+          unit: String(item.unit || 'Nos'),
+          unit_rate: unitRate,
+          amount: Number(item.amount) || lineAmount(quantity, unitRate),
+          rate_source: rateSource as EstimateRow['rate_source'],
+          notes: String(item.notes || ''),
+          catalog_material_id: item.catalog_material_id || null,
+          source: 'ai' as const,
+          sort_order: index,
+        };
+      }));
+      setSuccess('Material list generated. Review quantities and rates, then save.');
     } catch (caught: any) {
       setError(caught.message || 'Could not estimate materials.');
     } finally {
@@ -144,7 +178,18 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
 
   const save = async () => {
     const cleaned = rows
-      .map((row, index) => ({ ...row, sort_order: index, material_name: row.material_name.trim() }))
+      .map((row, index) => {
+        const quantity = Number(row.quantity) || 0;
+        const unitRate = Number(row.unit_rate) || 0;
+        return {
+          ...row,
+          sort_order: index,
+          material_name: row.material_name.trim(),
+          quantity,
+          unit_rate: unitRate,
+          amount: lineAmount(quantity, unitRate),
+        };
+      })
       .filter((row) => row.material_name.length > 0);
     if (!cleaned.length) {
       setError('Add at least one material before saving.');
@@ -178,6 +223,9 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
           category: row.category.trim() || 'General',
           quantity: row.quantity,
           unit: row.unit.trim() || 'Nos',
+          unit_rate: row.unit_rate,
+          amount: row.amount,
+          rate_source: row.rate_source,
           notes: row.notes.trim() || null,
           source: row.source,
           sort_order: row.sort_order,
@@ -196,17 +244,28 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
   };
 
   const updateRow = (index: number, patch: Partial<EstimateRow>) => {
-    setRows((previous) => previous.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+    setRows((previous) => previous.map((row, rowIndex) => {
+      if (rowIndex !== index) return row;
+      const next = { ...row, ...patch };
+      const quantity = Number(next.quantity) || 0;
+      const unitRate = Number(next.unit_rate) || 0;
+      return {
+        ...next,
+        quantity,
+        unit_rate: unitRate,
+        amount: lineAmount(quantity, unitRate),
+      };
+    }));
   };
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-stone-200 px-5 py-4">
           <div>
             <h2 className="text-xl font-semibold text-[#172B45]">Material estimate</h2>
             <p className="mt-1 text-sm text-gray-500">{quoteNumber} · {quoteTitle}</p>
-            <p className="mt-1 text-xs text-gray-500">Based on quotation measurements. Designer-only — not shown to customers.</p>
+            <p className="mt-1 text-xs text-gray-500">Approximate purchase cost from rates × quantities. Designer-only — not the customer quotation total.</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-gray-100" aria-label="Close">
             <X className="h-5 w-5" />
@@ -253,74 +312,102 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
                   </button>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-stone-200">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-stone-50 text-xs uppercase tracking-wide text-gray-500">
-                      <tr>
-                        <th className="px-3 py-3">Material</th>
-                        <th className="px-3 py-3">Category</th>
-                        <th className="px-3 py-3">Quantity</th>
-                        <th className="px-3 py-3">Unit</th>
-                        <th className="px-3 py-3">Notes</th>
-                        <th className="px-3 py-3" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row, index) => (
-                        <tr key={`${row.id || 'new'}-${index}`} className="border-t border-stone-100">
-                          <td className="px-3 py-2">
-                            <input
-                              value={row.material_name}
-                              onChange={(event) => updateRow(index, { material_name: event.target.value, source: row.source === 'ai' ? 'ai' : 'manual' })}
-                              className="w-full min-w-[10rem] rounded-lg border border-gray-300 px-2 py-1.5"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <input
-                              value={row.category}
-                              onChange={(event) => updateRow(index, { category: event.target.value })}
-                              className="w-full min-w-[8rem] rounded-lg border border-gray-300 px-2 py-1.5"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={row.quantity}
-                              onChange={(event) => updateRow(index, { quantity: Number(event.target.value) || 0 })}
-                              className="w-24 rounded-lg border border-gray-300 px-2 py-1.5"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <input
-                              value={row.unit}
-                              onChange={(event) => updateRow(index, { unit: event.target.value })}
-                              className="w-20 rounded-lg border border-gray-300 px-2 py-1.5"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <input
-                              value={row.notes}
-                              onChange={(event) => updateRow(index, { notes: event.target.value })}
-                              className="w-full min-w-[12rem] rounded-lg border border-gray-300 px-2 py-1.5"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <button
-                              type="button"
-                              onClick={() => setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index))}
-                              className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                              aria-label="Remove row"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </td>
+                <>
+                  <div className="overflow-x-auto rounded-xl border border-stone-200">
+                    <table className="min-w-full text-left text-sm">
+                      <thead className="bg-stone-50 text-xs uppercase tracking-wide text-gray-500">
+                        <tr>
+                          <th className="px-3 py-3">Material</th>
+                          <th className="px-3 py-3">Category</th>
+                          <th className="px-3 py-3">Quantity</th>
+                          <th className="px-3 py-3">Unit</th>
+                          <th className="px-3 py-3">Rate</th>
+                          <th className="px-3 py-3">Amount</th>
+                          <th className="px-3 py-3">Notes</th>
+                          <th className="px-3 py-3" />
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {rows.map((row, index) => (
+                          <tr key={`${row.id || 'new'}-${index}`} className="border-t border-stone-100">
+                            <td className="px-3 py-2">
+                              <input
+                                value={row.material_name}
+                                onChange={(event) => updateRow(index, { material_name: event.target.value, source: row.source === 'ai' ? 'ai' : 'manual' })}
+                                className="w-full min-w-[10rem] rounded-lg border border-gray-300 px-2 py-1.5"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                value={row.category}
+                                onChange={(event) => updateRow(index, { category: event.target.value })}
+                                className="w-full min-w-[8rem] rounded-lg border border-gray-300 px-2 py-1.5"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={row.quantity}
+                                onChange={(event) => updateRow(index, { quantity: Number(event.target.value) || 0 })}
+                                className="w-24 rounded-lg border border-gray-300 px-2 py-1.5"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                value={row.unit}
+                                onChange={(event) => updateRow(index, { unit: event.target.value })}
+                                className="w-20 rounded-lg border border-gray-300 px-2 py-1.5"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={row.unit_rate}
+                                onChange={(event) => updateRow(index, {
+                                  unit_rate: Number(event.target.value) || 0,
+                                  rate_source: 'manual',
+                                })}
+                                className="w-28 rounded-lg border border-gray-300 px-2 py-1.5"
+                              />
+                              {row.rate_source === 'catalog' && (
+                                <span className="mt-1 block text-[11px] text-emerald-700">Catalog</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap font-medium text-[#172B45]">
+                              {formatCurrency(row.amount)}
+                            </td>
+                            <td className="px-3 py-2">
+                              <input
+                                value={row.notes}
+                                onChange={(event) => updateRow(index, { notes: event.target.value })}
+                                className="w-full min-w-[12rem] rounded-lg border border-gray-300 px-2 py-1.5"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <button
+                                type="button"
+                                onClick={() => setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index))}
+                                className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                                aria-label="Remove row"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="mt-4 flex flex-col items-end gap-1 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3">
+                    <p className="text-sm text-gray-600">Estimated materials cost</p>
+                    <p className="text-xl font-semibold text-[#172B45]">{formatCurrency(materialsSubtotal)}</p>
+                    <p className="text-xs text-gray-500">Sum of quantity × rate. Edit rates when a catalog price is missing.</p>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -357,7 +444,7 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
               className="inline-flex items-center gap-2 rounded-xl bg-[#D96C4D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#c55d40] disabled:opacity-60"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {estimateId ? 'Save estimate' : 'Save estimate'}
+              Save estimate
             </button>
           </div>
         </div>
