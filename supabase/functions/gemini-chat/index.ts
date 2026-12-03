@@ -107,7 +107,7 @@ IMPORTANT GUIDELINES:
 - Do not invent prices, cities, phone numbers, discounts, or timelines.
 - Do not say the company serves Mumbai or any city other than Pune.
 - Interior design prices come from the designer profile and the project quotation.
-- 3D wallpaper paper rates, including installation, are Standard ₹160, Luxury ₹190, and Premium ₹220 per square foot.
+- 3D wallpaper paper rates, including installation, are Standard ₹120, Luxury ₹160, and Premium ₹200 per square foot.
 - Keep the reply short.
 
 KNOWLEDGE BASE:
@@ -218,7 +218,7 @@ Please provide a helpful response about interior design or our platform services
     console.error('Error in gemini-chat function:', error)
     
     // Provide a fallback response instead of just an error
-    const fallbackResponse = "I could not reach the assistant. TheHomeDesigners currently serves Pune. Browse designers, register a project for a quotation, or email supportcontact@thehomedesigners.in. 3D wallpaper paper is Standard ₹160, Luxury ₹190, and Premium ₹220 per square foot, including installation."
+    const fallbackResponse = "I could not reach the assistant. TheHomeDesigners currently serves Pune. Browse designers, register a project for a quotation, or email supportcontact@thehomedesigners.in. 3D wallpaper paper is Standard ₹120, Luxury ₹160, and Premium ₹200 per square foot, including installation."
     
     return new Response(
       JSON.stringify({ 

@@ -134,7 +134,7 @@ async function resolveOrder(
 
     let area = Number(order.wall_size_length) * Number(order.wall_size_height);
     if (order.wall_unit === "inches") area = area / 144;
-    const rate = order.wallpaper_type === "golden_foil" ? 220 : 160;
+    const rate = order.wallpaper_type === "golden_foil" ? 200 : order.wallpaper_type === "luxury" ? 160 : 120;
     const advance = round2(area * rate * 0.1);
     if (!(advance > 0)) throw new PaymentError("The wall dimensions on this order are invalid.");
     return { baseAmount: advance, designerId: null };
