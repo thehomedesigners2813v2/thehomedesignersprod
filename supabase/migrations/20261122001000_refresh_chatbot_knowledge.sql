@@ -13,7 +13,7 @@ VALUES
 (
   '3d_visualization',
   'Do you offer 3D visualization?',
-  'Yes. Designers on the platform can share 3D views of a room before work begins. You can also browse the 3D Wallpaper gallery, choose Standard, Luxury, or Premium paper, and place an order. Those paper rates are per square foot and include installation: Standard ₹160, Luxury ₹190, and Premium ₹220.',
+  'Yes. Designers on the platform can share 3D views of a room before work begins. You can also browse the 3D Wallpaper gallery, choose Standard, Luxury, or Premium paper, and place an order. Those paper rates are per square foot and include installation: Standard ₹120, Luxury ₹160, and Premium ₹200.',
   ARRAY['3d', 'visualization', 'render', 'wallpaper', 'paper'],
   8,
   true
@@ -53,7 +53,7 @@ VALUES
 (
   'pricing',
   'How much does interior design cost?',
-  'Interior design prices are set by the designer for your home, not as one rate for every project. Open a designer profile for the published starting point, then register your project or request a quotation for the actual price. 3D wallpaper paper is separate: Standard ₹160, Luxury ₹190, and Premium ₹220 per square foot, including installation.',
+  'Interior design prices are set by the designer for your home, not as one rate for every project. Open a designer profile for the published starting point, then register your project or request a quotation for the actual price. 3D wallpaper paper is separate: Standard ₹120, Luxury ₹160, and Premium ₹200 per square foot, including installation.',
   ARRAY['cost', 'price', 'pricing', 'budget', 'quote', 'quotation', 'rate', 'charges'],
   10,
   true

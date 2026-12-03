@@ -113,7 +113,7 @@ export default function WallpaperOrder() {
       areaSqFt = areaSqFt / 144;
     }
 
-    const rate = formData.wallpaper_type === 'golden_foil' ? 220 : formData.wallpaper_type === 'luxury' ? 190 : 160;
+    const rate = formData.wallpaper_type === 'golden_foil' ? 200 : formData.wallpaper_type === 'luxury' ? 160 : 120;
     const total = areaSqFt * rate;
     const advance = total * 0.1;
 
@@ -401,9 +401,9 @@ export default function WallpaperOrder() {
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
             <h3 className="font-semibold text-blue-900 mb-2">Pricing Information</h3>
             <ul className="text-sm text-blue-800 space-y-1">
-              <li>Standard paper: Rs.160 per sq ft (with installation)</li>
-              <li>Luxury paper: Rs.190 per sq ft (with installation)</li>
-              <li>Premium paper: Rs.220 per sq ft (with installation)</li>
+              <li>Standard paper: Rs.120 per sq ft (with installation)</li>
+              <li>Luxury paper: Rs.160 per sq ft (with installation)</li>
+              <li>Premium paper: Rs.200 per sq ft (with installation)</li>
               <li>10% advance payment required via Razorpay or UPI</li>
               <li>Preview will be provided before final confirmation</li>
               <li>Delivery and execution at site after confirmation</li>
@@ -761,7 +761,7 @@ export default function WallpaperOrder() {
                     </div>
             
                     <div className="text-sm text-gray-600">
-                      Rs.160 per sq ft (with installation)
+                      Rs.120 per sq ft (with installation)
                     </div>
                   </div>
                 </label>
@@ -788,7 +788,7 @@ export default function WallpaperOrder() {
                   />
                   <div>
                     <div className="font-semibold text-gray-900">Luxury paper</div>
-                    <div className="text-sm text-gray-600">Rs.190 per sq ft (with installation)</div>
+                    <div className="text-sm text-gray-600">Rs.160 per sq ft (with installation)</div>
                   </div>
                 </label>
             
@@ -821,7 +821,7 @@ export default function WallpaperOrder() {
                     </div>
             
                     <div className="text-sm text-gray-600">
-                      Rs.220 per sq ft (with installation)
+                      Rs.200 per sq ft (with installation)
                     </div>
                   </div>
                 </label>

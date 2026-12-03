@@ -32,9 +32,9 @@ const STYLE_NOTES: Record<string, string> = {
 };
 
 const PAPERS: { id: PaperId; name: string; rate: number; detail: string }[] = [
-  { id: 'normal', name: 'Standard paper', rate: 160, detail: 'Smooth printable paper for most rooms, supplied and installed.' },
-  { id: 'luxury', name: 'Luxury paper', rate: 190, detail: 'Thicker textured paper with a softer finish and stronger colour.' },
-  { id: 'golden_foil', name: 'Premium paper', rate: 220, detail: 'Golden or silver foil highlights for a formal feature wall.' },
+  { id: 'normal', name: 'Standard paper', rate: 120, detail: 'Smooth printable paper for most rooms, supplied and installed.' },
+  { id: 'luxury', name: 'Luxury paper', rate: 160, detail: 'Thicker textured paper with a softer finish and stronger colour.' },
+  { id: 'golden_foil', name: 'Premium paper', rate: 200, detail: 'Golden or silver foil highlights for a formal feature wall.' },
 ];
 
 const STEPS = [
