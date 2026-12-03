@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import DesignerVerificationModal from './DesignerVerificationModal';
+import SoftCrmShell from './SoftCrmShell';
 
 interface ProtectedDesignerRouteProps {
   children: React.ReactNode;
@@ -52,7 +53,7 @@ const ProtectedDesignerRoute: React.FC<ProtectedDesignerRouteProps> = ({ childre
     );
   }
 
-  return <>{children}</>;
+  return <SoftCrmShell>{children}</SoftCrmShell>;
 };
 
 export default ProtectedDesignerRoute;

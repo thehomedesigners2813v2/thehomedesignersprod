@@ -41,7 +41,7 @@ const Header = () => {
     }, []);
 
   // Turn back on when 3D wallpaper orders reopen.
-  const wallpaperMenuOpen = false;
+  const wallpaperMenuOpen = true;
 
   const navigation = [
     { name: 'Home', href: '/', icon: HomeIcon },

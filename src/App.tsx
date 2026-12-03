@@ -17,6 +17,7 @@ import Footer from './components/Footer';
 import Chatbot from './components/Chatbot';
 import InstallPrompt from './components/InstallPrompt';
 import ProtectedDesignerRoute from './components/ProtectedDesignerRoute';
+import SoftCrmShell, { isSoftCrmPath } from './components/SoftCrmShell';
 import SubscriptionExpiredModal from './components/SubscriptionExpiredModal';
 
 import Home from './pages/Home';
@@ -257,6 +258,12 @@ const AppContent: React.FC = () => {
 
   const isQuotationView = location.pathname.startsWith('/view-quote/');
   const isAdminRoute = location.pathname.startsWith('/admin');
+  // Soft CRM shell replaces site Header/Footer for verified designers on workspace routes.
+  const isSoftCrmRoute =
+    isSoftCrmPath(location.pathname) &&
+    !designerLoading &&
+    !!designer &&
+    designer.verification_status === 'verified';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -269,8 +276,9 @@ const AppContent: React.FC = () => {
         Hidden on quotation views so the downloaded/printed
         quotation is completely free of website branding.
         Hidden on admin routes — admin has its own layout.
+        Hidden on Soft CRM designer workspace routes (sidebar shell).
       */}
-      {!isQuotationView && !isAdminRoute && <Header />}
+      {!isQuotationView && !isAdminRoute && !isSoftCrmRoute && <Header />}
 
       <main className="flex-grow">
 
@@ -347,12 +355,20 @@ const AppContent: React.FC = () => {
 
             <Route
               path="/project-detail/:id"
-              element={<ProjectDetailWithTracking />}
+              element={
+                <SoftCrmShell optional>
+                  <ProjectDetailWithTracking />
+                </SoftCrmShell>
+              }
             />
 
             <Route
               path="/customer-projects"
-              element={<CustomerProjects />}
+              element={
+                <SoftCrmShell optional>
+                  <CustomerProjects />
+                </SoftCrmShell>
+              }
             />
 
             <Route
@@ -552,8 +568,8 @@ const AppContent: React.FC = () => {
 
       </main>
 
-      {!isQuotationView && !isAdminRoute && <Footer />}
-      {!isQuotationView && !isAdminRoute && <Chatbot />}
+      {!isQuotationView && !isAdminRoute && !isSoftCrmRoute && <Footer />}
+      {!isQuotationView && !isAdminRoute && !isSoftCrmRoute && <Chatbot />}
       <InstallPrompt />
 
       {/*

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, MapPin, IndianRupee as Rupee, Clock, User, Mail, Phone, MessageSquare, ArrowLeft, Loader2, AlertCircle, RefreshCw, FileText, Upload, Eye, BarChart3, Users, Star, TrendingUp, CheckCircle, Award, Target, Activity, X, XCircle, BarChart as BarChartIcon, PieChart as PieChartIcon, LineChart as LineChartIcon, Filter, Search, CreditCard as Edit, Trash2, Send, Plus, Image as ImageIcon } from 'lucide-react';
+import { Calendar, MapPin, IndianRupee as Rupee, Clock, User, Mail, Phone, MessageSquare, Loader2, AlertCircle, RefreshCw, FileText, Upload, Eye, BarChart3, Users, Star, TrendingUp, CheckCircle, Award, Target, Activity, X, XCircle, BarChart as BarChartIcon, PieChart as PieChartIcon, LineChart as LineChartIcon, Filter, Search, CreditCard as Edit, Trash2, Send, Plus, Image as ImageIcon, Share2, LayoutGrid } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import { supabase } from '../lib/supabase';
@@ -73,8 +73,8 @@ const CustomerProjects = () => {
   const [error, setError] = useState<string | null>(null);
   const [debugInfo, setDebugInfo] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'assigned' | 'shared'>('assigned');
+  const [searchQuery, setSearchQuery] = useState('');
   const [acceptedQuotes, setAcceptedQuotes] = useState<any[]>([]);
-  const [projectQuotes, setProjectQuotes] = useState<Record<string, any>>({});
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
   const [showImageUploader, setShowImageUploader] = useState(false);
   const [selectedProjectForUpload, setSelectedProjectForUpload] = useState<AssignedProject | null>(null);
@@ -229,18 +229,6 @@ interface Quote {
         }
       }
 
-      // Create a map of project_id to quotes for assigned projects
-      if (assignedQuotesData && assignedQuotesData.length > 0) {
-        const quotesMap: Record<string, any> = {};
-        assignedQuotesData.forEach(quote => {
-          // Store only accepted quotes in the map for display
-          if (quote.customer_accepted) {
-            quotesMap[quote.project_id] = quote;
-          }
-        });
-        setProjectQuotes(quotesMap);
-      }
-
       // Shared projects are either assigned to this designer or sent through project_shares.
       console.log('Fetching shared projects...');
       const [{ data: assignedShared, error: sharedError }, { data: shareRows, error: shareListError }] = await Promise.all([
@@ -352,23 +340,70 @@ interface Quote {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'shared':
-        return 'bg-cyan-100 text-cyan-800';
+        return 'bg-cyan-50 text-cyan-700 border border-cyan-200';
       case 'assigned':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-primary-50 text-primary-700 border border-primary-200';
       case 'in_progress':
-        return 'bg-orange-100 text-orange-800';
+        return 'bg-sky-50 text-sky-700 border border-sky-200';
       case 'finalized':
-        return 'bg-purple-100 text-purple-800';
+        return 'bg-violet-50 text-violet-700 border border-violet-200';
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-amber-50 text-amber-700 border border-amber-200';
       case 'completed':
-        return 'bg-green-100 text-green-800';
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
       case 'cancelled':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-50 text-red-700 border border-red-200';
       default:
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-amber-50 text-amber-700 border border-amber-200';
     }
   };
+
+  const cardActionClass =
+    'flex min-w-[4.5rem] flex-col items-center gap-1 rounded-lg px-1 py-1 text-center transition-colors hover:bg-slate-50';
+  const cardActionIconClass =
+    'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600';
+  const cardActionLabelClass = 'text-[10px] font-medium leading-tight text-slate-600';
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
+  const matchesSearch = (...values: Array<string | null | undefined>) => {
+    if (!normalizedSearch) return true;
+    return values.some((value) => (value || '').toLowerCase().includes(normalizedSearch));
+  };
+
+  const filteredAssignedProjects = assignedProjects.filter((project) =>
+    matchesSearch(
+      project.project_name,
+      project.name,
+      project.location,
+      project.email,
+      project.phone,
+      project.budget_range,
+      project.timeline,
+      project.requirements,
+      project.property_type,
+      project.assignment_status,
+      project.status,
+      ...(project.room_types || [])
+    )
+  );
+
+  const filteredProjectShares = projectShares.filter((share) =>
+    matchesSearch(
+      share.project.project_name,
+      share.project.name,
+      share.project.location,
+      share.project.email,
+      share.project.phone,
+      share.project.budget_range,
+      share.project.timeline,
+      share.project.requirements,
+      share.project.property_type,
+      share.project.status,
+      share.message,
+      ...(share.project.room_types || [])
+    )
+  );
 
   const getStatusText = (status: string) => {
     switch (status.toLowerCase()) {
@@ -524,67 +559,48 @@ interface Quote {
     );
   }
 
-  const totalProjects = assignedProjects.length + projectShares.length;
-  
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <button
-            onClick={() => navigate('/')}
-            className="inline-flex items-center text-primary-600 hover:text-primary-700 mb-4"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Home
-          </button>
-          <div>
-            <h1 className="text-3xl lg:text-4xl font-bold text-secondary-800 mb-4">
-              Customer Projects
-            </h1>
-            <p className="text-lg text-gray-600">
-              Projects assigned to you and shared by potential clients
-            </p>
-            {designer && (
-              <p className="text-sm text-gray-500 mt-2">
-                Designer: {designer.name} ({designer.email})
-              </p>
-            )}
-            {debugInfo && (
-              <p className="text-xs text-gray-400 mt-1">
-                {debugInfo.assignedCount} assigned • {debugInfo.sharedCount} shared • {totalProjects} total
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Tab Navigation */}
-        <div className="bg-white rounded-xl shadow-sm mb-8">
-          <div className="border-b border-gray-200">
-            <nav className="flex space-x-8 px-6">
-              <button
-                onClick={() => setActiveTab('assigned')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === 'assigned'
-                    ? 'border-primary-500 text-primary-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Assigned Projects ({assignedProjects.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('shared')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === 'shared'
-                    ? 'border-primary-500 text-primary-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Shared Projects ({projectShares.length})
-              </button>
-            </nav>
+        {/* Tab Navigation — Assigned / Shared (existing labels) */}
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('assigned')}
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                activeTab === 'assigned'
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <User className="h-4 w-4" />
+              <span>Assigned Projects ({assignedProjects.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('shared')}
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                activeTab === 'shared'
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Share2 className="h-4 w-4" />
+              <span>Shared Projects ({projectShares.length})</span>
+            </button>
+          </div>
+
+          <div className="relative w-full max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search projects, customers, location, phone…"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-secondary-800 shadow-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              aria-label="Search customer projects"
+            />
           </div>
         </div>
 
@@ -619,212 +635,191 @@ interface Quote {
                 </div>
               </div>
             </div>
+          ) : filteredAssignedProjects.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+              <Search className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+              <h2 className="text-lg font-semibold text-secondary-800">No matching assigned projects</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Try a different search for project name, customer, location, or phone.
+              </p>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {assignedProjects.map((project) => {
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {filteredAssignedProjects.map((project) => {
               const acceptedQuote = acceptedQuotes.find(q => q.project_id === project.id);
               const projectQuotesForShare = acceptedQuotes.filter(q => q.project_id === project.id);
+              const roomsLabel = project.room_types?.length
+                ? project.room_types.join(' + ')
+                : null;
               return (
-                <div key={project.id} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300">
-                  {/* Project Header */}
-                  <div className="p-6 border-b border-gray-100">
-                    <div className="flex items-start justify-between mb-3">
-                      <h3 className="text-xl font-semibold text-secondary-800 line-clamp-2">
-                        {project.project_name}
-                      </h3>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(project.assignment_status || 'assigned')}`}>
+                <article
+                  key={project.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+                >
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${getStatusColor(project.assignment_status || 'assigned')}`}>
                         {getStatusText(project.assignment_status || 'assigned')}
                       </span>
+                      <span className="text-[11px] text-slate-400">
+                        Assigned {new Date(project.created_at).toLocaleDateString()}
+                      </span>
                     </div>
-                    
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                      {project.requirements}
-                    </p>
 
-                    <div className="space-y-2 text-sm text-gray-600">
-                      <div className="flex items-center space-x-2">
-                        <MapPin className="w-4 h-4" />
-                        <span>{project.location}</span>
+                    <h3 className="text-lg font-bold text-secondary-900 line-clamp-2">
+                      {project.project_name}
+                    </h3>
+                    <div className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-600">
+                      <MapPin className="h-4 w-4 shrink-0 text-primary-600" />
+                      <span className="truncate">{project.location}</span>
+                    </div>
+                    {project.requirements && (
+                      <p className="mt-2 text-sm text-slate-500 line-clamp-2">{project.requirements}</p>
+                    )}
+
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-y border-slate-100 py-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Budget</p>
+                        <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary-800">
+                          <Rupee className="h-4 w-4 shrink-0 text-primary-600" />
+                          <span className="truncate">{project.budget_range}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <Rupee className="w-4 h-4" />
-                        <span>{project.budget_range}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Clock className="w-4 h-4" />
-                        <span>{project.timeline}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Calendar className="w-4 h-4" />
-                        <span>Assigned {new Date(project.created_at).toLocaleDateString()}</span>
+                      <div className="min-w-0 border-l border-slate-100 pl-3">
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Timeline</p>
+                        <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary-800">
+                          <Calendar className="h-4 w-4 shrink-0 text-slate-500" />
+                          <span className="truncate">{project.timeline}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Customer Details */}
-                  <div className="p-6 bg-gray-50">
-                    <h4 className="font-semibold text-secondary-800 mb-3">Customer Details</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center space-x-2 text-gray-600">
-                        <User className="w-4 h-4" />
-                        <span>{project.name}</span>
+                    <div className="mt-4 space-y-1.5 text-sm text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <User className="h-4 w-4 shrink-0 text-primary-600" />
+                        <span className="font-medium text-secondary-800">{project.name}</span>
                       </div>
                       {project.email && (
-                        <div className="flex items-center space-x-2 text-gray-600">
-                          <Mail className="w-4 h-4" />
-                          <a href={`mailto:${project.email}`} className="text-primary-600 hover:text-primary-700">
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                          <a href={`mailto:${project.email}`} className="truncate text-primary-700 hover:text-primary-800">
                             {project.email}
                           </a>
                         </div>
                       )}
                       {project.phone && (
-                        <div className="flex items-center space-x-2 text-gray-600">
-                          <Phone className="w-4 h-4" />
-                          <a href={`tel:${project.phone}`} className="text-primary-600 hover:text-primary-700">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                          <a href={`tel:${project.phone}`} className="text-primary-700 hover:text-primary-800">
                             {project.phone}
                           </a>
                         </div>
                       )}
                       {!project.email && !project.phone && (
-                        <p className="text-xs text-amber-700">Phone and email are shared after the customer confirms a quotation with the 10% payment.</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Accepted Quote Information */}
-                  {projectQuotes[project.id] && (
-                    <div className="px-6 py-4 bg-green-50 border-b border-gray-100">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                          <CheckCircle className="w-4 h-4 text-white" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-green-800">
-                            Quote #{projectQuotes[project.id].quote_number} Accepted
-                          </p>
-                          <div className="flex items-center space-x-4 mt-1">
-                            <p className="text-sm text-green-700 font-medium">
-                              ₹{projectQuotes[project.id].total_amount.toLocaleString()}
-                            </p>
-                            <p className="text-xs text-green-600">
-                              Accepted on {new Date(projectQuotes[project.id].acceptance_date).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Accepted Quote Info */}
-                  {acceptedQuotes.find(q => q.project_id === project.id) && (
-                    <div className="p-6 bg-green-50 border-b border-gray-100">
-                      <div className="flex items-center space-x-3 hover:bg-green-100 p-2 rounded-lg transition-colors">
-                        <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                          <FileText className="w-4 h-4 text-white" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-green-800 flex items-center space-x-2">
-                            <span>Accepted Quote: ₹{acceptedQuotes.find(q => q.project_id === project.id).total_amount.toLocaleString()}</span>
-                            <CheckCircle className="w-4 h-4" />
-                          </p>
-                          <p className="text-sm text-green-600">
-                            Accepted on {new Date(acceptedQuotes.find(q => q.project_id === project.id).acceptance_date).toLocaleDateString()}
-                          </p>
-                          <p className="text-xs text-green-700 mt-1">
-                            Quote #{acceptedQuotes.find(q => q.project_id === project.id).quote_number}
-                          </p>
-                        </div>
-                        <div className="ml-auto">
-                          <button
-                            onClick={() => setSelectedQuote(acceptedQuote)}
-                          //  onClick={() => navigate(`/generate-quote/${project.id}`)}
-                            className="text-green-700 hover:text-green-800 text-sm font-medium"
-                          >
-                            View Quote
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Project Details */}
-                  <div className="p-6">
-                    <div className="mb-4">
-                      <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium">Property:</span> {project.property_type}
-                      </p>
-                      {project.project_area && (
-                        <p className="text-sm text-gray-600 mb-2">
-                          <span className="font-medium">Area:</span> {project.project_area}
-                        </p>
-                      )}
-                      {project.preferred_designer && (
-                        <p className="text-sm text-gray-600">
-                          <span className="font-medium">Preferred Designer:</span> {project.preferred_designer}
+                        <p className="text-xs text-amber-700">
+                          Phone and email are shared after the customer confirms a quotation with the 10% payment.
                         </p>
                       )}
                     </div>
 
-                    {/* Room Types */}
-                    {project.room_types && project.room_types.length > 0 && (
-                      <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-700 mb-2">Rooms:</p>
-                        <div className="flex flex-wrap gap-1">
-                          {project.room_types.slice(0, 3).map((room, index) => (
-                            <span key={index} className="bg-accent-100 text-accent-800 px-2 py-1 rounded-md text-xs">
-                              {room}
-                            </span>
-                          ))}
-                          {project.room_types.length > 3 && (
-                            <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-md text-xs">
-                              +{project.room_types.length - 3} more
-                            </span>
-                          )}
-                        </div>
+                    {roomsLabel && (
+                      <div className="mt-3 flex items-start gap-2 text-sm text-slate-600">
+                        <LayoutGrid className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                        <span>{roomsLabel}</span>
                       </div>
                     )}
 
-                    {/* Action Buttons */}
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => navigate(`/project-detail/${project.id}`)}
-                        className="flex-1 bg-primary-500 hover:bg-primary-600 text-white py-2 px-3 rounded-lg font-medium transition-colors text-center"
-                      >
-                        View Details
-                      </button>
-                      <button
-                        onClick={() => navigate(`/project-detail/${project.id}?tab=updates`)}
-                        className="bg-green-500 hover:bg-green-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
-                        title="Add Updates"
-                      >
-                        <Upload className="w-4 h-4" />
-                      </button>
-                      {projectQuotesForShare.length > 0 && (
-                        <button
-                          onClick={() => navigate(`/project-bill/${project.id}`)}
-                          className="bg-teal-500 hover:bg-teal-600 text-white py-2 px-3 rounded-lg font-medium transition-colors flex items-center gap-1"
-                          title="Manage Bill"
-                        >
-                          <FileText className="w-4 h-4" />
-                          <span className="text-xs">Bill</span>
-                        </button>
+                    <div className="mt-3 space-y-1 text-xs text-slate-500">
+                      <p><span className="font-medium text-slate-600">Property:</span> {project.property_type}</p>
+                      {project.project_area && (
+                        <p><span className="font-medium text-slate-600">Area:</span> {project.project_area}</p>
                       )}
-                      {project.assignment_status === 'completed' && (
-                        <button
-                          onClick={() => {
-                            setSelectedProjectForUpload(project);
-                            setShowImageUploader(true);
-                          }}
-                          className="bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
-                          title="Upload Gallery Images"
-                        >
-                          <ImageIcon className="w-4 h-4" />
-                        </button>
+                      {project.preferred_designer && (
+                        <p><span className="font-medium text-slate-600">Preferred Designer:</span> {project.preferred_designer}</p>
                       )}
                     </div>
+
+                    {acceptedQuote && (
+                      <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
+                        <p className="font-medium text-emerald-800 flex items-center gap-1">
+                          Accepted Quote: ₹{acceptedQuote.total_amount.toLocaleString()}
+                          <CheckCircle className="h-3.5 w-3.5" />
+                        </p>
+                        <p className="text-emerald-700">
+                          Quote #{acceptedQuote.quote_number} · Accepted on{' '}
+                          {new Date(acceptedQuote.acceptance_date).toLocaleDateString()}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </div>
-                
+
+                  <div className="mt-auto flex flex-wrap items-start justify-start gap-1 border-t border-slate-100 bg-slate-50/70 px-3 py-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/project-detail/${project.id}`)}
+                      className={cardActionClass}
+                      title="View Details"
+                    >
+                      <span className={`${cardActionIconClass} border-primary-200 text-primary-600`}>
+                        <Eye className="h-4 w-4" />
+                      </span>
+                      <span className={`${cardActionLabelClass} text-primary-700`}>View Details</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/project-detail/${project.id}?tab=updates`)}
+                      className={cardActionClass}
+                      title="Add Updates"
+                    >
+                      <span className={cardActionIconClass}>
+                        <Upload className="h-4 w-4" />
+                      </span>
+                      <span className={cardActionLabelClass}>Add Updates</span>
+                    </button>
+                    {projectQuotesForShare.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/project-bill/${project.id}`)}
+                        className={cardActionClass}
+                        title="Manage Bill"
+                      >
+                        <span className={cardActionIconClass}>
+                          <FileText className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>Bill</span>
+                      </button>
+                    )}
+                    {acceptedQuote && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedQuote(acceptedQuote)}
+                        className={cardActionClass}
+                        title="View Quote"
+                      >
+                        <span className={cardActionIconClass}>
+                          <Eye className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>View Quote</span>
+                      </button>
+                    )}
+                    {project.assignment_status === 'completed' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedProjectForUpload(project);
+                          setShowImageUploader(true);
+                        }}
+                        className={cardActionClass}
+                        title="Upload Gallery Images"
+                      >
+                        <span className={cardActionIconClass}>
+                          <ImageIcon className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>Upload Gallery Images</span>
+                      </button>
+                    )}
+                  </div>
+                </article>
               )})}
             </div>
           )
@@ -858,165 +853,160 @@ interface Quote {
                 </div>
               </div>
             </div>
+          ) : filteredProjectShares.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+              <Search className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+              <h2 className="text-lg font-semibold text-secondary-800">No matching shared projects</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Try a different search for project name, customer, location, or phone.
+              </p>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {projectShares.map((share) => {
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {filteredProjectShares.map((share) => {
                 const projectQuotesForShare = acceptedQuotes.filter(q => q.project_id === share.project_id);
+                const roomsLabel = share.project.room_types?.length
+                  ? share.project.room_types.join(' + ')
+                  : null;
                 return (
-                <div key={share.id} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300">
-                  {/* Project Header */}
-                  <div className="p-6 border-b border-gray-100">
-                    <div className="flex items-start justify-between mb-3">
-                      <h3 className="text-xl font-semibold text-secondary-800 line-clamp-2">
-                        {share.project.project_name}
-                      </h3>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(share.project.status)}`}>
+                <article
+                  key={share.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+                >
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${getStatusColor(share.project.status)}`}>
                         {getStatusText(share.project.status)}
                       </span>
+                      <span className="text-[11px] text-slate-400">
+                        Shared {new Date(share.created_at).toLocaleDateString()}
+                      </span>
                     </div>
-                    
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                      {share.project.requirements}
-                    </p>
 
-                    <div className="space-y-2 text-sm text-gray-600">
-                      <div className="flex items-center space-x-2">
-                        <MapPin className="w-4 h-4" />
-                        <span>{share.project.location}</span>
+                    <h3 className="text-lg font-bold text-secondary-900 line-clamp-2">
+                      {share.project.project_name}
+                    </h3>
+                    <div className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-600">
+                      <MapPin className="h-4 w-4 shrink-0 text-primary-600" />
+                      <span className="truncate">{share.project.location}</span>
+                    </div>
+                    {share.project.requirements && (
+                      <p className="mt-2 text-sm text-slate-500 line-clamp-2">{share.project.requirements}</p>
+                    )}
+
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-y border-slate-100 py-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Budget</p>
+                        <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary-800">
+                          <Rupee className="h-4 w-4 shrink-0 text-primary-600" />
+                          <span className="truncate">{share.project.budget_range}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <Rupee className="w-4 h-4" />
-                        <span>{share.project.budget_range}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Clock className="w-4 h-4" />
-                        <span>{share.project.timeline}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Calendar className="w-4 h-4" />
-                        <span>Shared {new Date(share.created_at).toLocaleDateString()}</span>
+                      <div className="min-w-0 border-l border-slate-100 pl-3">
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Timeline</p>
+                        <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary-800">
+                          <Calendar className="h-4 w-4 shrink-0 text-slate-500" />
+                          <span className="truncate">{share.project.timeline}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Customer Details */}
-                  <div className="p-6 bg-gray-50">
-                    <h4 className="font-semibold text-secondary-800 mb-3">Customer Details</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center space-x-2 text-gray-600">
-                        <User className="w-4 h-4" />
-                        <span>{share.project.name}</span>
+                    <div className="mt-4 space-y-1.5 text-sm text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <User className="h-4 w-4 shrink-0 text-primary-600" />
+                        <span className="font-medium text-secondary-800">{share.project.name}</span>
                       </div>
                       {share.project.email && (
-                        <div className="flex items-center space-x-2 text-gray-600">
-                          <Mail className="w-4 h-4" />
-                          <a href={`mailto:${share.project.email}`} className="text-primary-600 hover:text-primary-700">
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                          <a href={`mailto:${share.project.email}`} className="truncate text-primary-700 hover:text-primary-800">
                             {share.project.email}
                           </a>
                         </div>
                       )}
                       {share.project.phone && (
-                        <div className="flex items-center space-x-2 text-gray-600">
-                          <Phone className="w-4 h-4" />
-                          <a href={`tel:${share.project.phone}`} className="text-primary-600 hover:text-primary-700">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                          <a href={`tel:${share.project.phone}`} className="text-primary-700 hover:text-primary-800">
                             {share.project.phone}
                           </a>
                         </div>
                       )}
                       {!share.project.email && !share.project.phone && (
-                        <p className="text-xs text-amber-700">Phone and email are shared after the customer confirms a quotation with the 10% payment.</p>
+                        <p className="text-xs text-amber-700">
+                          Phone and email are shared after the customer confirms a quotation with the 10% payment.
+                        </p>
                       )}
                     </div>
 
                     {share.message && (
-                      <div className="mt-4 p-3 bg-white rounded-lg border">
-                        <p className="text-sm font-medium text-gray-700 mb-1">Personal Message:</p>
-                        <p className="text-sm text-gray-600">{share.message}</p>
+                      <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <p className="text-sm font-medium text-slate-700 mb-1">Personal Message:</p>
+                        <p className="text-sm text-slate-600">{share.message}</p>
                       </div>
                     )}
-                  </div>
 
-                  {/* Project Details */}
-                  <div className="p-6">
-                    <div className="mb-4">
-                      <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium">Property:</span> {share.project.property_type}
-                      </p>
+                    {roomsLabel && (
+                      <div className="mt-3 flex items-start gap-2 text-sm text-slate-600">
+                        <LayoutGrid className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                        <span>{roomsLabel}</span>
+                      </div>
+                    )}
+
+                    <div className="mt-3 space-y-1 text-xs text-slate-500">
+                      <p><span className="font-medium text-slate-600">Property:</span> {share.project.property_type}</p>
                       {share.project.project_area && (
-                        <p className="text-sm text-gray-600 mb-2">
-                          <span className="font-medium">Area:</span> {share.project.project_area}
-                        </p>
+                        <p><span className="font-medium text-slate-600">Area:</span> {share.project.project_area}</p>
                       )}
                       {share.project.preferred_designer && (
-                        <p className="text-sm text-gray-600">
-                          <span className="font-medium">Preferred Designer:</span> {share.project.preferred_designer}
-                        </p>
+                        <p><span className="font-medium text-slate-600">Preferred Designer:</span> {share.project.preferred_designer}</p>
                       )}
                     </div>
 
-                    {/* Room Types */}
-                    {share.project.room_types && share.project.room_types.length > 0 && (
-                      <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-700 mb-2">Rooms:</p>
-                        <div className="flex flex-wrap gap-1">
-                          {share.project.room_types.slice(0, 3).map((room, index) => (
-                            <span key={index} className="bg-accent-100 text-accent-800 px-2 py-1 rounded-md text-xs">
-                              {room}
-                            </span>
-                          ))}
-                          {share.project.room_types.length > 3 && (
-                            <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-md text-xs">
-                              +{share.project.room_types.length - 3} more
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Special Requirements */}
                     {share.project.special_requirements && (
-                      <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-700 mb-1">Special Requirements:</p>
-                        <p className="text-sm text-gray-600">{share.project.special_requirements}</p>
+                      <div className="mt-3">
+                        <p className="text-sm font-medium text-slate-700 mb-1">Special Requirements:</p>
+                        <p className="text-sm text-slate-600">{share.project.special_requirements}</p>
                       </div>
                     )}
 
-                    {/* Quotes Section */}
                     {projectQuotesForShare.length > 0 && (
-                      <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-700 mb-2">Your Quotes ({projectQuotesForShare.length}):</p>
+                      <div className="mt-3">
+                        <p className="mb-2 text-sm font-medium text-slate-700">Your Quotes ({projectQuotesForShare.length}):</p>
                         <div className="space-y-2">
                           {projectQuotesForShare.map((quote) => (
-                            <div key={quote.id} className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                              <div className="flex items-center justify-between">
-                                <div className="flex-1">
-                                  <p className="text-sm font-medium text-blue-900">{quote.title}</p>
-                                  <div className="flex items-center space-x-3 mt-1">
-                                    <p className="text-sm font-semibold text-blue-700">
+                            <div key={quote.id} className="rounded-lg border border-sky-200 bg-sky-50 p-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-sm font-medium text-sky-900">{quote.title}</p>
+                                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                                    <p className="text-sm font-semibold text-sky-700">
                                       ₹{quote.total_amount.toLocaleString()}
                                     </p>
                                     {quote.status === 'rejected' ? (
-                                      <span className="bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-xs font-medium flex items-center space-x-1">
-                                        <XCircle className="w-3 h-3" />
-                                        <span>Rejected</span>
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                                        <XCircle className="h-3 w-3" />
+                                        Rejected
                                       </span>
                                     ) : quote.customer_accepted ? (
-                                      <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded-full text-xs font-medium flex items-center space-x-1">
-                                        <CheckCircle className="w-3 h-3" />
-                                        <span>Accepted</span>
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                                        <CheckCircle className="h-3 w-3" />
+                                        Accepted
                                       </span>
                                     ) : (
-                                      <span className="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full text-xs font-medium">
+                                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                                         Pending
                                       </span>
                                     )}
                                   </div>
                                 </div>
                                 <button
+                                  type="button"
                                   onClick={() => setSelectedQuote(quote)}
-                                  className="ml-2 text-blue-600 hover:text-blue-800 text-sm font-medium"
+                                  className="shrink-0 rounded-lg border border-sky-200 bg-white p-2 text-sky-700 hover:bg-sky-100"
+                                  title="View Quote"
                                 >
-                                  <Eye className="w-4 h-4" />
+                                  <Eye className="h-4 w-4" />
                                 </button>
                               </div>
                             </div>
@@ -1024,47 +1014,59 @@ interface Quote {
                         </div>
                       </div>
                     )}
-
-                    {/* Action Buttons */}
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => navigate(`/generate-quote/${share.project_id}`)}
-                        className="flex-1 bg-primary-500 hover:bg-primary-600 text-white py-2 px-3 rounded-lg font-medium transition-colors text-center flex items-center justify-center space-x-2"
-                      >
-                        <FileText className="w-4 h-4" />
-                        <span>Create Quotation</span>
-                      </button>
-                      {projectQuotesForShare.some(q => q.customer_accepted === true) && (
-                        <button
-                          onClick={() => navigate(`/project-bill/${share.project_id}`)}
-                          className="bg-teal-500 hover:bg-teal-600 text-white py-2 px-3 rounded-lg font-medium transition-colors flex items-center gap-1"
-                          title="Manage Bill"
-                        >
-                          <FileText className="w-4 h-4" />
-                          <span className="text-xs">Bill</span>
-                        </button>
-                      )}
-                      {share.project.email && (
-                        <a
-                          href={`mailto:${share.project.email}?subject=Regarding your ${share.project.project_name} project&body=Hi ${share.project.name},%0D%0A%0D%0AThank you for sharing your project details with me. I would love to discuss your ${share.project.project_name} project further.%0D%0A%0D%0ABest regards,%0D%0A${designer.name}`}
-                          className="bg-green-500 hover:bg-green-600 text-white py-2 px-3 rounded-lg font-medium transition-colors flex items-center justify-center"
-                          title="Contact Customer"
-                        >
-                          <Mail className="w-4 h-4" />
-                        </a>
-                      )}
-                      {share.project.phone && (
-                        <a
-                          href={`tel:${share.project.phone}`}
-                          className="bg-secondary-500 hover:bg-secondary-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
-                          title="Call Customer"
-                        >
-                          <Phone className="w-4 h-4" />
-                        </a>
-                      )}
-                    </div>
                   </div>
-                </div>
+
+                  <div className="mt-auto flex flex-wrap items-start justify-start gap-1 border-t border-slate-100 bg-slate-50/70 px-3 py-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/generate-quote/${share.project_id}`)}
+                      className={cardActionClass}
+                      title="Create Quotation"
+                    >
+                      <span className={`${cardActionIconClass} border-primary-200 text-primary-600`}>
+                        <FileText className="h-4 w-4" />
+                      </span>
+                      <span className={`${cardActionLabelClass} text-primary-700`}>Create Quotation</span>
+                    </button>
+                    {projectQuotesForShare.some(q => q.customer_accepted === true) && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/project-bill/${share.project_id}`)}
+                        className={cardActionClass}
+                        title="Manage Bill"
+                      >
+                        <span className={cardActionIconClass}>
+                          <FileText className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>Bill</span>
+                      </button>
+                    )}
+                    {share.project.email && (
+                      <a
+                        href={`mailto:${share.project.email}?subject=Regarding your ${share.project.project_name} project&body=Hi ${share.project.name},%0D%0A%0D%0AThank you for sharing your project details with me. I would love to discuss your ${share.project.project_name} project further.%0D%0A%0D%0ABest regards,%0D%0A${designer.name}`}
+                        className={cardActionClass}
+                        title="Contact Customer"
+                      >
+                        <span className={cardActionIconClass}>
+                          <Mail className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>Contact Customer</span>
+                      </a>
+                    )}
+                    {share.project.phone && (
+                      <a
+                        href={`tel:${share.project.phone}`}
+                        className={cardActionClass}
+                        title="Call Customer"
+                      >
+                        <span className={cardActionIconClass}>
+                          <Phone className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>Call Customer</span>
+                      </a>
+                    )}
+                  </div>
+                </article>
               )})}
             </div>
           )

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Users, Calendar, Star, TrendingUp, Clock, CheckCircle, AlertCircle, Eye, MessageSquare, Award, Target, Activity, FileText, X, XCircle, BarChart as BarChartIcon, PieChart as PieChartIcon, LineChart as LineChartIcon, ArrowLeft, Filter, Search, CreditCard as Edit, Trash2, Send, Plus, ThumbsDown, Download, Mail, Phone, Edit3, ShieldCheck } from 'lucide-react';
+import { BarChart3, Users, Calendar, Star, TrendingUp, Clock, CheckCircle, AlertCircle, Eye, MessageSquare, Award, Target, Activity, FileText, X, XCircle, BarChart as BarChartIcon, PieChart as PieChartIcon, LineChart as LineChartIcon, Filter, Search, CreditCard as Edit, Trash2, Send, ThumbsDown, Download, Mail, Phone, Edit3, ShieldCheck, Package, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import { supabase } from '../lib/supabase';
@@ -279,30 +279,50 @@ const DesignerQuotes = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'draft':
-        return <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded-full text-xs font-medium">Draft</span>;
+        return <span className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 border border-sky-200">draft</span>;
       case 'sent':
-        return <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium">Sent</span>;
+        return <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200">sent</span>;
       case 'changes_requested':
-        return <span className="bg-amber-100 text-amber-800 px-2 py-1 rounded-full text-xs font-medium flex items-center space-x-1">
+        return <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
           <Edit3 className="w-3 h-3" />
           <span>Changes Requested</span>
         </span>;
       case 'accepted':
-        return <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium flex items-center space-x-1">
+        return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
           <CheckCircle className="w-3 h-3" />
-          <span>Accepted</span>
+          <span>accepted</span>
         </span>;
       case 'rejected':
-        return <span className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-medium flex items-center space-x-1">
+        return <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 border border-red-200">
           <ThumbsDown className="w-3 h-3" />
-          <span>Rejected</span>
+          <span>rejected</span>
         </span>;
       case 'expired':
-        return <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">Expired</span>;
+        return <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 border border-violet-200">expired</span>;
       default:
-        return <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded-full text-xs font-medium">{status}</span>;
+        return <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{status}</span>;
     }
   };
+
+  const statusDotClass = (status: string) => {
+    switch (status) {
+      case 'draft':
+        return 'bg-sky-500';
+      case 'sent':
+        return 'bg-blue-500';
+      case 'accepted':
+        return 'bg-emerald-500';
+      case 'rejected':
+        return 'bg-red-500';
+      case 'expired':
+        return 'bg-violet-500';
+      default:
+        return 'bg-slate-400';
+    }
+  };
+
+  const quoteActionClass =
+    'inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100';
 
   if (designerLoading) {
     return (
@@ -333,47 +353,15 @@ const DesignerQuotes = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <button
-                onClick={() => navigate('/designer-dashboard')}
-                className="inline-flex items-center text-primary-600 hover:text-primary-700 mb-4"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Dashboard
-              </button>
-              <h1 className="text-3xl font-bold text-secondary-800 mb-2">
-                Customer Quotes
-              </h1>
-              <p className="text-gray-600">
-                Manage quotes for your customer projects
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button
-                onClick={() => navigate('/create-offline-quote')}
-                className="inline-flex items-center justify-center space-x-2 rounded-lg border border-primary-600 px-4 py-2 font-medium text-primary-700 hover:bg-primary-50"
-              >
-                <Plus className="w-5 h-5" />
-                <span>Offline Quotation</span>
-              </button>
-              <button
-                onClick={() => navigate('/customer-projects')}
-                className="btn-primary flex items-center space-x-2"
-              >
-                <Plus className="w-5 h-5" />
-                <span>Create New Quote</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
+    <div className="min-h-screen bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-secondary-900">Quotes</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Create, manage and track your quotations in one place.
+          </p>
+        </div>
+
         {/* Success/Error Messages */}
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg mb-6 flex items-start space-x-2">
@@ -389,39 +377,34 @@ const DesignerQuotes = () => {
           </div>
         )}
 
-        {/* Filters */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-            <div className="flex items-center space-x-2">
-              <Filter className="w-5 h-5 text-primary-600" />
-              <h2 className="text-lg font-semibold text-secondary-800">Filter Quotes</h2>
-            </div>
-            
-            <div className="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search quotes..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-full md:w-64 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
-              
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full md:w-48 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="">All Statuses</option>
-                <option value="draft">Draft</option>
-                <option value="sent">Sent</option>
-                <option value="accepted">Accepted</option>
-                <option value="rejected">Rejected</option>
-                <option value="expired">Expired</option>
-              </select>
-            </div>
+        {/* Search + Status filter */}
+        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              placeholder="Search quotes, projects, clients..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-secondary-800 shadow-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              aria-label="Search quotes"
+            />
+          </div>
+          <div className="flex items-center gap-2 md:w-56">
+            <Filter className="hidden h-4 w-4 text-slate-400 sm:block" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-secondary-800 shadow-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              aria-label="Status"
+            >
+              <option value="">All</option>
+              <option value="draft">Draft</option>
+              <option value="sent">Sent</option>
+              <option value="accepted">Accepted</option>
+              <option value="rejected">Rejected</option>
+              <option value="expired">Expired</option>
+            </select>
           </div>
         </div>
 
@@ -432,16 +415,17 @@ const DesignerQuotes = () => {
             <p className="text-gray-600">Loading quotes...</p>
           </div>
         ) : filteredQuotes.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl shadow-lg">
-            <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+            <FileText className="mx-auto mb-4 h-14 w-14 text-slate-300" />
             <h2 className="text-2xl font-bold text-secondary-800 mb-4">No Quotes Found</h2>
             <p className="text-gray-600 mb-8 max-w-md mx-auto">
-              {quotes.length === 0 
+              {quotes.length === 0
                 ? "You haven't created any quotes yet."
-                : "No quotes match your current search filters."}
+                : 'No quotes match your current search filters.'}
             </p>
             {quotes.length === 0 && (
               <button
+                type="button"
                 onClick={() => navigate('/customer-projects')}
                 className="btn-primary"
               >
@@ -450,168 +434,191 @@ const DesignerQuotes = () => {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {filteredQuotes.map((quote) => (
-              <div key={quote.id} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300">
-                <div className="p-6 border-b border-gray-100">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h3 className="text-lg font-semibold text-secondary-800 line-clamp-1">
-                        {quote.title}
-                      </h3>
-                      <p className="text-sm text-gray-500">{quote.quote_number}</p>
+              <article
+                key={quote.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass(quote.status)}`} />
+                      <p className="truncate text-sm font-bold text-secondary-900">{quote.quote_number}</p>
                     </div>
                     {getStatusBadge(quote.status)}
                   </div>
-                  
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+
+                  {quote.quote_type === 'offline' ? (
+                    <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-1 text-[11px] font-semibold text-primary-700">
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      Walk-in Offline
+                    </span>
+                  ) : (
+                    <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                      Project
+                    </span>
+                  )}
+
+                  <h3 className="text-lg font-bold text-secondary-900 line-clamp-2">{quote.title}</h3>
+                  <p className="mt-1 text-sm text-slate-500 line-clamp-2">
                     {quote.description || 'No description provided'}
                   </p>
 
-                  <div className="space-y-2 text-sm text-gray-600">
-                    <div className="flex items-center space-x-2">
-                      <FileText className="w-4 h-4" />
-                      <span>{quote.quote_type === 'offline' ? `Walk-in: ${quote.customer_name || 'Customer'}` : `Project: ${quote.project?.project_name || ''}`}</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Calendar className="w-4 h-4" />
-                      <span>Valid until: {new Date(quote.valid_until).toLocaleDateString()}</span>
-                    </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-secondary-800">
+                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      Total {formatCurrency(quote.total_amount)}
+                      {quote.customer_accepted && <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileText className="h-3.5 w-3.5 text-slate-400" />
+                      {quote.items_count ? quote.items_count.count : 0} items
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                      Valid until {new Date(quote.valid_until).toLocaleDateString()}
+                    </span>
                   </div>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    {quote.quote_type === 'offline'
+                      ? `Walk-in: ${quote.customer_name || 'Customer'}`
+                      : `Project: ${quote.project?.project_name || ''}`}
+                  </p>
+
+                  {quote.customer_accepted && (
+                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                      <CheckCircle className="h-4 w-4 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-emerald-700">{formatCurrency(quote.total_amount)}</p>
+                        <p className="text-xs">{quote.acceptance_date ? new Date(quote.acceptance_date).toLocaleDateString() : ''}</p>
+                      </div>
+                      <span className="rounded-full bg-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                        Confirmed
+                      </span>
+                    </div>
+                  )}
+
+                  {changeRequests[quote.id] && changeRequests[quote.id].some((cr: any) => cr.status === 'pending') && (
+                    <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div>
+                          <p className="font-semibold">Change request pending</p>
+                          <p className="text-xs text-red-700">
+                            {changeRequests[quote.id].find((cr: any) => cr.status === 'pending')?.change_options?.join(', ') || 'Client has requested updates. Review and respond.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {unreadMessages[quote.id] > 0 && (
+                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-700">
+                      <MessageSquare className="h-4 w-4 shrink-0" />
+                      <span>
+                        {unreadMessages[quote.id]} unread message{unreadMessages[quote.id] > 1 ? 's' : ''} from customer
+                      </span>
+                    </div>
+                  )}
+
+                  {quote.status === 'sent' && (
+                    <div className="mt-3 flex items-center gap-1.5 text-xs text-blue-600">
+                      <Send className="h-3 w-3" />
+                      <span>Quote sent to customer</span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="p-6 bg-gray-50">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <p className="text-sm text-gray-500">Total Amount</p>
-                      <p className="text-xl font-bold text-primary-600 flex items-center space-x-1">
-                        <span>{formatCurrency(quote.total_amount)}</span>
-                        {quote.customer_accepted && <CheckCircle className="w-4 h-4 text-green-500" />}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-gray-500">Items</p>
-                      <p className="font-medium text-secondary-800">{quote.items_count ? quote.items_count.count : 0}</p>
-                    </div>
-                  </div>
-                  
-                  {quote.customer_accepted && (
-                    <div className="mb-4 bg-green-50 border border-green-200 rounded-lg p-2 text-sm text-green-800 flex items-center space-x-2">
-                      <CheckCircle className="w-4 h-4 flex-shrink-0" />
-                      <div className="flex-1">
-                        <p className={`text-xl font-bold ${quote.customer_accepted ? 'text-green-600' : 'text-primary-600'}`}>
-                          {formatCurrency(quote.total_amount)}
-                        </p>
-                        <p className="text-xs">{new Date(quote.acceptance_date).toLocaleDateString()}</p>
-                      </div>
-                      <div className="bg-green-200 text-green-800 px-2 py-1 rounded-full text-xs font-medium">
-                        Confirmed
-                      </div>
-                    </div>
-                  )}
+                <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const { data: itemsData } = await supabase
+                        .from('quote_items')
+                        .select('*')
+                        .eq('quote_id', quote.id)
+                        .order('created_at', { ascending: true });
+                      setSelectedQuote({ ...quote, items: itemsData || [] });
+                    }}
+                    className={quoteActionClass}
+                    title={quote.customer_accepted ? 'View confirmed' : 'View'}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{quote.customer_accepted ? 'View confirmed' : 'View'}</span>
+                  </button>
 
-                  {/* Change Request indicator */}
-                  {changeRequests[quote.id] && changeRequests[quote.id].some((cr: any) => cr.status === 'pending') && (
-                    <div className="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm">
-                      <div className="flex items-center space-x-2 text-amber-800 mb-1">
-                        <Edit3 className="w-4 h-4 flex-shrink-0" />
-                        <span className="font-medium">Customer Requested Changes</span>
-                      </div>
-                      <p className="text-xs text-amber-700">
-                        {changeRequests[quote.id].find((cr: any) => cr.status === 'pending')?.change_options?.join(', ') || 'View details'}
-                      </p>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setEstimateQuote(quote)}
+                    className={quoteActionClass}
+                    title="Estimate materials"
+                  >
+                    <Package className="h-3.5 w-3.5" />
+                    <span>Materials</span>
+                  </button>
 
-                  {/* Unread messages indicator */}
-                  {unreadMessages[quote.id] > 0 && (
-                    <div className="mb-3 bg-blue-50 border border-blue-200 rounded-lg p-2 text-sm text-blue-700 flex items-center space-x-2">
-                      <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                      <span>{unreadMessages[quote.id]} unread message{unreadMessages[quote.id] > 1 ? 's' : ''} from customer</span>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedQuote(quote);
+                      setShowMessages(true);
+                    }}
+                    className={`relative ${quoteActionClass}`}
+                    title="Messages"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>Messages</span>
+                    {unreadMessages[quote.id] > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
+                        {unreadMessages[quote.id]}
+                      </span>
+                    )}
+                  </button>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      onClick={async () => {
-                        const { data: itemsData } = await supabase
-                          .from('quote_items')
-                          .select('*')
-                          .eq('quote_id', quote.id)
-                          .order('created_at', { ascending: true });
-                        setSelectedQuote({ ...quote, items: itemsData || [] });
-                      }}
-                      className={`inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-xs font-semibold text-white transition-colors ${quote.customer_accepted ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'}`}
-                    >
-                      {quote.customer_accepted ? 'View confirmed' : 'View'}
-                    </button>
-
-                    <button
-                      onClick={() => setEstimateQuote(quote)}
-                      className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-[#D96C4D] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#c55d40]"
-                      title="Estimate materials"
-                    >
-                      Materials
-                    </button>
-                    
-                    <button
-                      onClick={() => {
-                        setSelectedQuote(quote);
-                        setShowMessages(true);
-                      }}
-                      className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700 transition-colors hover:bg-sky-100"
-                      title="Messages"
-                    >
-                      <MessageSquare className="h-3.5 w-3.5" />
-                      {unreadMessages[quote.id] > 0 && (
-                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
-                          {unreadMessages[quote.id]}
-                        </span>
-                      )}
-                    </button>
-                    
-                    {quote.status === 'draft' && (
-                      <>
-                        {quote.project_id && <button
+                  {quote.status === 'draft' && (
+                    <>
+                      {quote.project_id && (
+                        <button
+                          type="button"
                           onClick={() => navigate(`/generate-quote/${quote.project_id}`)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100"
+                          className={quoteActionClass}
                           title="Edit"
                         >
                           <Edit className="h-3.5 w-3.5" />
-                        </button>}
-                        <button
-                          onClick={() => handleSendQuote(quote.id)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
-                          title="Send to Customer"
-                        >
-                          <Send className="h-3.5 w-3.5" />
+                          <span>Edit</span>
                         </button>
-                      </>
-                    )}
-                    
-                    {!quote.customer_accepted && quote.status !== 'accepted' && (
+                      )}
                       <button
-                        onClick={() => handleDeleteQuote(quote.id)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"
-                        title="Delete"
+                        type="button"
+                        onClick={() => handleSendQuote(quote.id)}
+                        className={quoteActionClass}
+                        title="Send to Customer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Send</span>
                       </button>
-                    )}
-                  </div>
+                    </>
+                  )}
+
+                  {!quote.customer_accepted && quote.status !== 'accepted' && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteQuote(quote.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+                      title="Delete"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )}
                 </div>
-                
-                {/* Status Message */}
-                {quote.status === 'sent' && (
-                  <div className="mt-2 text-xs text-blue-600 flex items-center space-x-1">
-                    <Send className="w-3 h-3" />
-                    <span>Quote sent to customer</span>
-                  </div>
-                )}
-              </div>
+              </article>
             ))}
           </div>
-        )}     
+        )}
       </div>
       {selectedQuote && (
   <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
