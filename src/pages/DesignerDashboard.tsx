@@ -9,22 +9,17 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  DollarSign,
   IndianRupee,
   Eye,
   MessageSquare,
   Award,
   Target,
   Activity,
-  FileText,
   X,
   BarChart as BarChartIcon,
   PieChart as PieChartIcon,
   LineChart as LineChartIcon,
   Box,
-  User,
-  Receipt,
-  Sparkles
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -48,7 +43,6 @@ import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import { supabase } from '../lib/supabase';
 import SubscriptionBanner from '../components/SubscriptionBanner';
 import DesignerCommunityPanel from '../components/community/DesignerCommunityPanel';
-import { usePlanAccess } from '../hooks/usePlanAccess';
 
 interface DashboardStats {
   totalProjects: number;
@@ -441,7 +435,6 @@ const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
 const DesignerDashboard = () => {
   const navigate = useNavigate();
-  const { isProfessional } = usePlanAccess();
   const { user } = useAuth();
   const { designer, isDesigner, loading: designerLoading } = useDesignerProfile();
   const [stats, setStats] = useState<DashboardStats>({
@@ -911,65 +904,6 @@ const DesignerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              {designer.profile_image ? (
-                <img
-                  src={designer.profile_image}
-                  alt={designer.name}
-                  className="w-16 h-16 rounded-full object-cover border-2 border-gray-200"
-                />
-              ) : (
-                <div className="w-16 h-16 bg-primary-500 rounded-full flex items-center justify-center">
-                  <User className="w-8 h-8 text-white" />
-                </div>
-              )}
-              <div>
-                <h1 className="text-3xl font-bold text-secondary-800">
-                  Welcome back, {designer.name}!
-                </h1>
-                <p className="text-gray-600 mt-2">
-                  Here's what's happening with your design business today.
-                </p>
-              </div>
-            </div>
-            <div className="flex space-x-4">
-              {subscriptionManagementEnabled && !subscriptionManagementLoading && (
-                <button
-                  onClick={() => navigate('/designer-subscription')}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  Manage Subscription
-                </button>
-              )}
-              {isProfessional && subscriptionManagementEnabled && !subscriptionManagementLoading && (
-                <button
-                  onClick={() => navigate('/designer-ai-subscription')}
-                  className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  AI Plans
-                </button>
-              )}
-              <button
-                onClick={() => navigate('/customer-projects')}
-                className="btn-secondary"
-              >
-                View Projects
-              </button>
-              <button
-                onClick={() => navigate('/edit-designer-profile')}
-                className="btn-primary"
-              >
-                Edit Profile
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Subscription features are completely controlled by the Admin master switch. */}
         {!subscriptionManagementLoading && subscriptionManagementEnabled && (
@@ -1129,9 +1063,8 @@ const DesignerDashboard = () => {
             )}
           </div>
 
-          {/* Quick Actions & Profile Summary */}
+          {/* Profile Summary */}
           <div className="space-y-6">
-            {/* Profile Summary */}
             <div className="bg-white rounded-xl shadow-lg p-6">
               <h3 className="text-lg font-bold text-secondary-800 mb-4">Profile Summary</h3>
               <div className="space-y-4">
@@ -1163,51 +1096,6 @@ const DesignerDashboard = () => {
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-bold text-secondary-800 mb-4">Quick Actions</h3>
-              <div className="space-y-3">
-                <button
-                  onClick={() => navigate(`/designers/${designer.id}`)}
-                  className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition-colors flex items-center space-x-3"
-                >
-                  <Eye className="w-5 h-5 text-primary-600" />
-                  <span className="font-medium text-gray-700">View Public Profile</span>
-                </button>
-                <button
-                  onClick={() => navigate('/designer-material-pricing')}
-                  className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition-colors flex items-center space-x-3"
-                >
-                  <DollarSign className="w-5 h-5 text-primary-600" />
-                  <span className="font-medium text-gray-700">Manage Material Pricing</span>
-                </button>
-                <button
-                  onClick={() => navigate('/designer-quotes')}
-                  className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition-colors flex items-center space-x-3"
-                >
-                  <FileText className="w-5 h-5 text-primary-600" />
-                  <span className="font-medium text-gray-700">Manage Quotes</span>
-                </button>
-                <button
-                  onClick={() => navigate('/bills')}
-                  className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition-colors flex items-center space-x-3"
-                >
-                  <Receipt className="w-5 h-5 text-primary-600" />
-                  <span className="font-medium text-gray-700">Bills Dashboard</span>
-                </button>
-                {isProfessional && (
-                <button
-                  onClick={() => navigate('/designer-ai-subscription')}
-                  className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition-colors flex items-center space-x-3"
-                >
-                  <Sparkles className="w-5 h-5 text-primary-600" />
-                  <span className="font-medium text-gray-700">AI Quotation Plans</span>
-                </button>
-                )}
-              </div>
-
             </div>
             
             {/* Performance Tips */}
