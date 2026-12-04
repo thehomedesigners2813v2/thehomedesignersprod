@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { vendorsForProjectLocation, type NearbyMaterialVendor } from '../data/nearbyMaterialVendors';
 import { assertAiCreditsForAttempt } from '../lib/aiCredits';
 import { supabase } from '../lib/supabase';
 
@@ -26,9 +27,25 @@ type Props = {
   onClose: () => void;
 };
 
+/** Standard 8×4 ft plywood sheet area. */
+const PLYWOOD_SHEET_SQFT = 32;
+
 const roundMoney = (value: number) => Math.round((Number(value) || 0) * 100) / 100;
 
 const lineAmount = (quantity: number, unitRate: number) => roundMoney(quantity * unitRate);
+
+const isAreaUnit = (unit: string) => {
+  const normalized = unit.trim().toLowerCase().replace(/\s+/g, '');
+  return ['sq.ft', 'sqft', 'sft', 'sq.feet', 'sqfeet', 'ft2', 'ft²'].includes(normalized);
+};
+
+/** Sheets needed on the plus side: ceil(sqft / 32). Only for area (sq.ft) rows. */
+const plywoodSheetCount = (quantity: number, unit: string): number | null => {
+  if (!isAreaUnit(unit)) return null;
+  const qty = Number(quantity) || 0;
+  if (qty <= 0) return 0;
+  return Math.ceil(qty / PLYWOOD_SHEET_SQFT);
+};
 
 const emptyRow = (sortOrder: number): EstimateRow => ({
   material_name: '',
@@ -73,11 +90,45 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
   const [estimateId, setEstimateId] = useState<string | null>(null);
   const [assumptions, setAssumptions] = useState<string[]>([]);
   const [rows, setRows] = useState<EstimateRow[]>([]);
+  const [projectLocation, setProjectLocation] = useState<string>('');
+  const [nearbyVendors, setNearbyVendors] = useState<NearbyMaterialVendor[]>([]);
 
   const materialsSubtotal = useMemo(
     () => roundMoney(rows.reduce((sum, row) => sum + lineAmount(row.quantity, row.unit_rate), 0)),
     [rows]
   );
+
+  const totalPlywoodSheets = useMemo(
+    () => rows.reduce((sum, row) => sum + (plywoodSheetCount(row.quantity, row.unit) || 0), 0),
+    [rows]
+  );
+
+  const loadProjectLocation = useCallback(async () => {
+    try {
+      const { data: quote, error: quoteError } = await supabase
+        .from('designer_quotes')
+        .select('project_id, customer_address')
+        .eq('id', quoteId)
+        .maybeSingle();
+      if (quoteError) throw quoteError;
+
+      let locationLabel = String(quote?.customer_address || '').trim();
+      if (quote?.project_id) {
+        const { data: project } = await supabase
+          .from('customers')
+          .select('location, address')
+          .eq('id', quote.project_id)
+          .maybeSingle();
+        locationLabel = String(project?.location || project?.address || locationLabel || '').trim();
+      }
+
+      setProjectLocation(locationLabel);
+      setNearbyVendors(vendorsForProjectLocation(locationLabel, 3));
+    } catch {
+      setProjectLocation('');
+      setNearbyVendors(vendorsForProjectLocation('', 3));
+    }
+  }, [quoteId]);
 
   const loadSaved = useCallback(async () => {
     setLoading(true);
@@ -134,7 +185,8 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
 
   useEffect(() => {
     void loadSaved();
-  }, [loadSaved]);
+    void loadProjectLocation();
+  }, [loadSaved, loadProjectLocation]);
 
   const generate = async () => {
     if (rows.length > 0 && !window.confirm('Regenerate and replace the current material list? Unsaved edits will be lost until you save again.')) {
@@ -342,6 +394,7 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
                           <th className="px-3 py-3">Category</th>
                           <th className="px-3 py-3">Quantity</th>
                           <th className="px-3 py-3">Unit</th>
+                          <th className="px-3 py-3" title="8×4 sheet count = ceil(sq.ft ÷ 32)">Plywood count</th>
                           <th className="px-3 py-3">Rate</th>
                           <th className="px-3 py-3">Amount</th>
                           <th className="px-3 py-3">Notes</th>
@@ -349,7 +402,9 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {rows.map((row, index) => (
+                        {rows.map((row, index) => {
+                          const sheetCount = plywoodSheetCount(row.quantity, row.unit);
+                          return (
                           <tr key={`${row.id || 'new'}-${index}`} className="border-t border-stone-100">
                             <td className="px-3 py-2">
                               <input
@@ -381,6 +436,16 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
                                 onChange={(event) => updateRow(index, { unit: event.target.value })}
                                 className="w-20 rounded-lg border border-gray-300 px-2 py-1.5"
                               />
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {sheetCount === null ? (
+                                <span className="text-gray-400">—</span>
+                              ) : (
+                                <div>
+                                  <span className="font-medium text-[#172B45]">{sheetCount}</span>
+                                  <span className="mt-0.5 block text-[11px] text-gray-500">sheets (8×4)</span>
+                                </div>
+                              )}
                             </td>
                             <td className="px-3 py-2">
                               <input
@@ -419,15 +484,68 @@ const QuoteMaterialEstimatePanel: React.FC<Props> = ({
                               </button>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
                   <div className="mt-4 flex flex-col items-end gap-1 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3">
                     <p className="text-sm text-gray-600">Estimated materials cost</p>
                     <p className="text-xl font-semibold text-[#172B45]">{formatCurrency(materialsSubtotal)}</p>
-                    <p className="text-xs text-gray-500">Sum of quantity × rate. Edit rates when a catalog price is missing.</p>
+                    {totalPlywoodSheets > 0 && (
+                      <p className="text-sm font-medium text-[#172B45]">
+                        Plywood sheets (8×4): {totalPlywoodSheets}
+                      </p>
+                    )}
+                    <p className="text-xs text-gray-500">
+                      Sum of quantity × rate. Plywood count = ceil(sq.ft ÷ 32) for area rows.
+                    </p>
                   </div>
+
+                  {nearbyVendors.length > 0 && (
+                    <section className="mt-6 border-t border-stone-200 pt-5" aria-labelledby="nearby-vendors-heading">
+                      <h3 id="nearby-vendors-heading" className="text-base font-semibold text-[#172B45]">
+                        Nearby vendors for these materials
+                      </h3>
+                      <p className="mt-1 text-sm text-gray-500">
+                        {projectLocation
+                          ? `Suggested near ${projectLocation}`
+                          : 'Suggested nearby suppliers · based on project area when available'}
+                      </p>
+                      <div className="mt-3 overflow-hidden rounded-xl border border-stone-200">
+                        {nearbyVendors.map((vendor, index) => (
+                          <article
+                            key={vendor.id}
+                            className={`grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] ${
+                              index > 0 ? 'border-t border-stone-100' : ''
+                            }`}
+                          >
+                            <div>
+                              <p className="font-semibold text-[#172B45]">{vendor.name}</p>
+                              <p className="mt-0.5 text-xs text-gray-500">
+                                {vendor.locality} · {vendor.specialties.join(', ')}
+                              </p>
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {vendor.materials.map((material) => (
+                                  <span
+                                    key={`${vendor.id}-${material}`}
+                                    className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-600"
+                                  >
+                                    {material}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="text-sm text-[#172B45] md:text-right">
+                              <p className="text-xs text-gray-500">Contact</p>
+                              <p className="font-medium">{vendor.contactName}</p>
+                              <p>{vendor.phone}</p>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </>
               )}
             </>
