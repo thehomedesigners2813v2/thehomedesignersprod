@@ -17,10 +17,13 @@ export const calculateItem = (item: QuoteItem): QuoteItem => {
   const discountFactor = 1 - (item.discount_percent || 0) / 100;
 
   if (item.pricing_mode === 'modular') {
-    const area = modularArea(item);
+    const area = parseFloat(modularArea(item).toFixed(2));
     return {
       ...item,
-      area_sqft: parseFloat(area.toFixed(2)),
+      // Keep quantity in sync with area so View / material estimate readers stay correct.
+      quantity: area > 0 ? area : item.quantity,
+      unit: item.unit || 'sq.ft',
+      area_sqft: area,
       amount: area * units * itemRate(item) * discountFactor,
     };
   }

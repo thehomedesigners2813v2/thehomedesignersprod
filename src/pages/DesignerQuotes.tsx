@@ -580,10 +580,14 @@ const DesignerQuotes = () => {
 
                   {quote.status === 'draft' && (
                     <>
-                      {quote.project_id && (
+                      {(quote.project_id || quote.quote_type === 'offline') && (
                         <button
                           type="button"
-                          onClick={() => navigate(`/generate-quote/${quote.project_id}`)}
+                          onClick={() => navigate(
+                            quote.project_id
+                              ? `/generate-quote/${quote.project_id}?edit=${quote.id}`
+                              : `/create-offline-quote?edit=${quote.id}`
+                          )}
                           className={quoteActionClass}
                           title="Edit"
                         >
@@ -786,22 +790,31 @@ const DesignerQuotes = () => {
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Item</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Description</th>
                   <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Units</th>
-                  <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Total Sq Ft</th>
+                  <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Qty / Sq Ft</th>
                   <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Unit Price</th>
                   <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {selectedQuote.items?.length > 0 ? selectedQuote.items.map((item) => (
+                {selectedQuote.items?.length > 0 ? selectedQuote.items.map((item: any) => {
+                  const isModular = item.pricing_mode === 'modular';
+                  const measure = isModular
+                    ? `${Number(item.area_sqft ?? item.quantity ?? 0)} sq ft`
+                    : `${item.quantity} ${item.unit || ''}`.trim();
+                  const unitPrice = isModular
+                    ? Number(item.per_sqft_rate ?? item.unit_price ?? 0)
+                    : Number(item.unit_price ?? 0);
+                  return (
                   <tr key={item.id} className="hover:bg-gray-50">
                     <td className="py-3 px-4 text-sm font-medium text-gray-800">{item.name}</td>
                     <td className="py-3 px-4 text-sm text-gray-600">{item.description}</td>
                     <td className="py-3 px-4 text-sm text-gray-600 text-right">{item.number_of_units || 1}</td>
-                    <td className="py-3 px-4 text-sm text-gray-600 text-right">{item.quantity} {item.unit}</td>
-                    <td className="py-3 px-4 text-sm text-gray-600 text-right">₹{item.unit_price.toLocaleString('en-IN')}</td>
-                    <td className="py-3 px-4 text-sm font-medium text-gray-800 text-right">₹{item.amount.toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-4 text-sm text-gray-600 text-right">{measure}</td>
+                    <td className="py-3 px-4 text-sm text-gray-600 text-right">₹{unitPrice.toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-4 text-sm font-medium text-gray-800 text-right">₹{Number(item.amount || 0).toLocaleString('en-IN')}</td>
                   </tr>
-                )) : (
+                  );
+                }) : (
                   <tr>
                     <td colSpan={6} className="py-3 px-4 text-sm text-gray-500 text-center">No items available</td>
                   </tr>

@@ -173,6 +173,7 @@ Deno.serve(async (req: Request) => {
       'Given a saved designer quotation with rooms, items, and measurements, produce a practical purchase list.',
       'Estimate plywood/boards as sheets when possible (assume 8x4 ft = 32 sq.ft, include about 10% wastage unless the quote already includes waste).',
       'Estimate laminates/veneers in sq.ft with wastage. Estimate hinges, channels, handles as piece or pair counts from shutters/drawers when possible.',
+      'For pricing_mode=modular items, use area_sqft (and width/height/depth) as the measured area. Do not treat quantity=1 as the real area when area_sqft is present.',
       'Only derive materials from the supplied quote items. Do not invent rooms or scope that is not present.',
       'Return concise notes explaining the calculation basis for each material.',
       '',

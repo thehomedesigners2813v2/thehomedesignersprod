@@ -51,14 +51,14 @@ const QuoteItemDrawer = ({
   onUpload,
 }: QuoteItemDrawerProps) => {
   const [draft, setDraft] = useState<DrawerItem>(
-    item ? { ...item, pricing_mode: 'modular' } : baseItem(roomName)
+    item ? { ...item, pricing_mode: item.pricing_mode || 'modular' } : baseItem(roomName)
   );
   const [uploading, setUploading] = useState(false);
   const [validationError, setValidationError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
-      setDraft(item ? { ...item, pricing_mode: 'modular' } : baseItem(roomName));
+      setDraft(item ? { ...item, pricing_mode: item.pricing_mode || 'modular' } : baseItem(roomName));
       setValidationError('');
     }
   }, [isOpen, item, roomName]);
