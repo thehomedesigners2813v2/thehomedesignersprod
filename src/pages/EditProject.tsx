@@ -73,6 +73,7 @@ const EditProject = () => {
   ];
 
   const roomTypes = [
+    'All',
     'Living Room',
     'Bedroom',
     'Kitchen',

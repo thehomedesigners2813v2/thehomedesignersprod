@@ -64,6 +64,7 @@ const CustomerRegistration = () => {
   ];
 
   const roomTypes = [
+    'All',
     'Living Room',
     'Bedroom',
     'Kitchen',
