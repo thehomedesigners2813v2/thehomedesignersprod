@@ -242,7 +242,7 @@ const ProjectDetailWithTracking = () => {
                 </button>
               )}
 
-              {isAssignedDesigner && !isCompleted && (
+              {isAssignedDesigner && project.assignment_status === 'in_progress' && (
                 <button
                   onClick={() => setActiveTab('updates')}
                   className="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center space-x-2"
@@ -677,14 +677,19 @@ const ProjectDetailWithTracking = () => {
                   </div>
                 )}
 
-                {/* Show update form button for assigned designers (only if not completed) */}
-                {isAssignedDesigner && !isCompleted && (
+                {/* Updates can be added only once the project is In Progress */}
+                {isAssignedDesigner && project.assignment_status === 'in_progress' && (
                   <ProjectUpdateForm
                     projectId={project.id}
                     designerId={designer!.id}
                     onSuccess={handleUpdateSuccess}
                     onCancel={() => setShowUpdateForm(false)}
                   />
+                )}
+                {isAssignedDesigner && project.assignment_status !== 'in_progress' && project.assignment_status !== 'completed' && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    Move this project to <span className="font-semibold">In Progress</span> before adding site updates.
+                  </div>
                 )}
 
                 {/* Project Updates List */}
