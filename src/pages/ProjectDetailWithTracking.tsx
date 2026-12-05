@@ -15,6 +15,7 @@ import ProjectActivityLog from '../components/ProjectActivityLog';
 import ProjectVersionHistory from '../components/ProjectVersionHistory';
 import SendToDesignerModal from '../components/SendToDesignerModal';
 import VastuAnalysisModal from '../components/VastuAnalysisModal';
+import { SHOW_VASTU_ANALYSIS_BUTTON } from '../lib/featureFlags';
 
 const ProjectDetailWithTracking = () => {
   const { id } = useParams();
@@ -262,7 +263,7 @@ const ProjectDetailWithTracking = () => {
                 </button>
               )}
               
-              {project.layout_image_url && (
+              {SHOW_VASTU_ANALYSIS_BUTTON && project.layout_image_url && (
                 <button
                   onClick={() => setShowVastuModal(true)}
                   className="bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center space-x-2"

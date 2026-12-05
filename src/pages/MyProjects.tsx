@@ -8,6 +8,7 @@ import SendToDesignerModal from '../components/SendToDesignerModal';
 import VastuAnalysisModal from '../components/VastuAnalysisModal';
 import TestimonialFeedbackModal from '../components/TestimonialFeedbackModal';
 import PaymentOptionsModal from '../components/payments/PaymentOptionsModal';
+import { SHOW_VASTU_ANALYSIS_BUTTON } from '../lib/featureFlags';
 
 const MyProjects = () => {
   const navigate = useNavigate();
@@ -485,7 +486,7 @@ const MyProjects = () => {
                         <Activity className="w-4 h-4" />
                         <span>View Details</span>
                       </button>
-                      {project.layout_image_url && (
+                      {SHOW_VASTU_ANALYSIS_BUTTON && project.layout_image_url && (
                         <button
                           onClick={() => handleVastuAnalysis(project)}
                           className="bg-accent-500 hover:bg-accent-600 text-white py-2 px-3 rounded-lg font-medium transition-colors"
