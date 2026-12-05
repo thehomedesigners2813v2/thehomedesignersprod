@@ -7,6 +7,7 @@ import { useDesignerProfile } from '../hooks/useDesignerProfile';
 import type { Customer } from '../lib/supabase';
 import VastuAnalysisModal from '../components/VastuAnalysisModal';
 import ImageUploader from '../components/ImageUploader';
+import { SHOW_VASTU_ANALYSIS_BUTTON } from '../lib/featureFlags';
 
 const EditProject = () => {
   const navigate = useNavigate();
@@ -857,10 +858,14 @@ const EditProject = () => {
                   onImageUploaded={(url) => setFormData(prev => ({ ...prev, layout_image_url: url }))}
                   existingImageUrl={formData.layout_image_url}
                   label="2D Home Layout Image"
-                  helpText="Upload your floor plan to help designers understand your space better. You can also run a Vastu analysis on your layout."
+                  helpText={
+                    SHOW_VASTU_ANALYSIS_BUTTON
+                      ? 'Upload your floor plan to help designers understand your space better. You can also run a Vastu analysis on your layout.'
+                      : 'Upload your floor plan to help designers understand your space better.'
+                  }
                 />
                 
-                {formData.layout_image_url && (
+                {SHOW_VASTU_ANALYSIS_BUTTON && formData.layout_image_url && (
                   <div className="mt-4">
                     <button
                       type="button"
