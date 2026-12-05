@@ -13,7 +13,7 @@ import DesignApprovalPanel from '../components/DesignApprovalPanel';
 import ProjectTeamManagement from '../components/ProjectTeamManagement';
 import ProjectActivityLog from '../components/ProjectActivityLog';
 import ProjectVersionHistory from '../components/ProjectVersionHistory';
-import AssignProjectModal from '../components/AssignProjectModal';
+import SendToDesignerModal from '../components/SendToDesignerModal';
 import VastuAnalysisModal from '../components/VastuAnalysisModal';
 
 const ProjectDetailWithTracking = () => {
@@ -143,12 +143,6 @@ const ProjectDetailWithTracking = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleAssignSuccess = () => {
-    fetchProject();
-    refreshData();
-    setRefreshKey(prev => prev + 1);
   };
 
   const handleStatusUpdate = () => {
@@ -712,12 +706,11 @@ const ProjectDetailWithTracking = () => {
         </div>
       </div>
 
-      {/* Assign Project Modal */}
-      <AssignProjectModal
+      {/* Assign / share with designers (same multi-select flow as Send to Designer) */}
+      <SendToDesignerModal
         isOpen={showAssignModal}
         onClose={() => setShowAssignModal(false)}
         project={project}
-        onSuccess={handleAssignSuccess}
       />
       
       {/* Vastu Analysis Modal */}

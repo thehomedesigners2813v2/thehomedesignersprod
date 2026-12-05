@@ -4,7 +4,6 @@ import { Plus, Calendar, MapPin, IndianRupee as Rupee, Clock, Pencil, Eye, Trash
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import type { Customer } from '../lib/supabase';
-import AssignProjectModal from '../components/AssignProjectModal';
 import SendToDesignerModal from '../components/SendToDesignerModal';
 import VastuAnalysisModal from '../components/VastuAnalysisModal';
 import TestimonialFeedbackModal from '../components/TestimonialFeedbackModal';
@@ -18,7 +17,6 @@ const MyProjects = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<Customer | null>(null);
   const [showSendModal, setShowSendModal] = useState(false);
-  const [showAssignModal, setShowAssignModal] = useState(false);
   const [showVastuModal, setShowVastuModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [acceptedQuotes, setAcceptedQuotes] = useState<any[]>([]);
@@ -183,11 +181,6 @@ const MyProjects = () => {
     }
   };
 
-  const handleAssignToDesigner = (project: Customer) => {
-    setSelectedProject(project);
-    setShowAssignModal(true);
-  };
-
   const handleSendToDesigner = (project: Customer) => {
     setSelectedProject(project);
     setShowSendModal(true);
@@ -201,10 +194,6 @@ const MyProjects = () => {
   const handleLeaveFeedback = (project: Customer) => {
     setSelectedProject(project);
     setShowFeedbackModal(true);
-  };
-
-  const handleAssignSuccess = () => {
-    fetchProjects();
   };
 
   const handleFeedbackSuccess = () => {
@@ -609,19 +598,6 @@ const MyProjects = () => {
         )}
       </div>
 
-      {/* Assign Project Modal */}
-      {selectedProject && (
-        <AssignProjectModal
-          isOpen={showAssignModal}
-          onClose={() => {
-            setShowAssignModal(false);
-            setSelectedProject(null);
-          }}
-          project={selectedProject}
-          onSuccess={handleAssignSuccess}
-        />
-      )}
-      
       {/* Send to Designer Modal */}
       {selectedProject && (
         <SendToDesignerModal
