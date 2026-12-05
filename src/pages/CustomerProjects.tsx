@@ -359,10 +359,26 @@ interface Quote {
   };
 
   const cardActionClass =
-    'flex min-w-[4.5rem] flex-col items-center gap-1 rounded-lg px-1 py-1 text-center transition-colors hover:bg-slate-50';
+    'flex min-w-[4.5rem] flex-col items-center gap-1 rounded-lg px-1 py-1 text-center transition-colors';
   const cardActionIconClass =
-    'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600';
-  const cardActionLabelClass = 'text-[10px] font-medium leading-tight text-slate-600';
+    'inline-flex h-9 w-9 items-center justify-center rounded-lg border text-current shadow-sm';
+  const cardActionLabelClass = 'text-[10px] font-semibold leading-tight';
+  const actionTone = {
+    details: 'text-sky-700 hover:bg-sky-50',
+    detailsIcon: 'border-sky-200 bg-sky-50 text-sky-700',
+    updates: 'text-emerald-700 hover:bg-emerald-50',
+    updatesIcon: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    bill: 'text-amber-700 hover:bg-amber-50',
+    billIcon: 'border-amber-200 bg-amber-50 text-amber-700',
+    quote: 'text-violet-700 hover:bg-violet-50',
+    quoteIcon: 'border-violet-200 bg-violet-50 text-violet-700',
+    gallery: 'text-indigo-700 hover:bg-indigo-50',
+    galleryIcon: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+    create: 'text-primary-700 hover:bg-primary-50',
+    createIcon: 'border-primary-200 bg-primary-50 text-primary-700',
+    contact: 'text-slate-700 hover:bg-slate-100',
+    contactIcon: 'border-slate-200 bg-slate-50 text-slate-700',
+  };
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
 
@@ -757,33 +773,35 @@ interface Quote {
                     <button
                       type="button"
                       onClick={() => navigate(`/project-detail/${project.id}`)}
-                      className={cardActionClass}
+                      className={`${cardActionClass} ${actionTone.details}`}
                       title="View Details"
                     >
-                      <span className={`${cardActionIconClass} border-primary-200 text-primary-600`}>
+                      <span className={`${cardActionIconClass} ${actionTone.detailsIcon}`}>
                         <Eye className="h-4 w-4" />
                       </span>
-                      <span className={`${cardActionLabelClass} text-primary-700`}>View Details</span>
+                      <span className={cardActionLabelClass}>View Details</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/project-detail/${project.id}?tab=updates`)}
-                      className={cardActionClass}
-                      title="Add Updates"
-                    >
-                      <span className={cardActionIconClass}>
-                        <Upload className="h-4 w-4" />
-                      </span>
-                      <span className={cardActionLabelClass}>Add Updates</span>
-                    </button>
+                    {project.assignment_status === 'in_progress' && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/project-detail/${project.id}?tab=updates`)}
+                        className={`${cardActionClass} ${actionTone.updates}`}
+                        title="Add Updates"
+                      >
+                        <span className={`${cardActionIconClass} ${actionTone.updatesIcon}`}>
+                          <Upload className="h-4 w-4" />
+                        </span>
+                        <span className={cardActionLabelClass}>Add Updates</span>
+                      </button>
+                    )}
                     {projectQuotesForShare.length > 0 && (
                       <button
                         type="button"
                         onClick={() => navigate(`/project-bill/${project.id}`)}
-                        className={cardActionClass}
+                        className={`${cardActionClass} ${actionTone.bill}`}
                         title="Manage Bill"
                       >
-                        <span className={cardActionIconClass}>
+                        <span className={`${cardActionIconClass} ${actionTone.billIcon}`}>
                           <FileText className="h-4 w-4" />
                         </span>
                         <span className={cardActionLabelClass}>Bill</span>
@@ -793,10 +811,10 @@ interface Quote {
                       <button
                         type="button"
                         onClick={() => setSelectedQuote(acceptedQuote)}
-                        className={cardActionClass}
+                        className={`${cardActionClass} ${actionTone.quote}`}
                         title="View Quote"
                       >
-                        <span className={cardActionIconClass}>
+                        <span className={`${cardActionIconClass} ${actionTone.quoteIcon}`}>
                           <Eye className="h-4 w-4" />
                         </span>
                         <span className={cardActionLabelClass}>View Quote</span>
@@ -809,10 +827,10 @@ interface Quote {
                           setSelectedProjectForUpload(project);
                           setShowImageUploader(true);
                         }}
-                        className={cardActionClass}
+                        className={`${cardActionClass} ${actionTone.gallery}`}
                         title="Upload Gallery Images"
                       >
-                        <span className={cardActionIconClass}>
+                        <span className={`${cardActionIconClass} ${actionTone.galleryIcon}`}>
                           <ImageIcon className="h-4 w-4" />
                         </span>
                         <span className={cardActionLabelClass}>Upload Gallery Images</span>
@@ -1020,22 +1038,22 @@ interface Quote {
                     <button
                       type="button"
                       onClick={() => navigate(`/generate-quote/${share.project_id}`)}
-                      className={cardActionClass}
+                      className={`${cardActionClass} ${actionTone.create}`}
                       title="Create Quotation"
                     >
-                      <span className={`${cardActionIconClass} border-primary-200 text-primary-600`}>
+                      <span className={`${cardActionIconClass} ${actionTone.createIcon}`}>
                         <FileText className="h-4 w-4" />
                       </span>
-                      <span className={`${cardActionLabelClass} text-primary-700`}>Create Quotation</span>
+                      <span className={cardActionLabelClass}>Create Quotation</span>
                     </button>
                     {projectQuotesForShare.some(q => q.customer_accepted === true) && (
                       <button
                         type="button"
                         onClick={() => navigate(`/project-bill/${share.project_id}`)}
-                        className={cardActionClass}
+                        className={`${cardActionClass} ${actionTone.bill}`}
                         title="Manage Bill"
                       >
-                        <span className={cardActionIconClass}>
+                        <span className={`${cardActionIconClass} ${actionTone.billIcon}`}>
                           <FileText className="h-4 w-4" />
                         </span>
                         <span className={cardActionLabelClass}>Bill</span>
@@ -1044,10 +1062,10 @@ interface Quote {
                     {share.project.email && (
                       <a
                         href={`mailto:${share.project.email}?subject=Regarding your ${share.project.project_name} project&body=Hi ${share.project.name},%0D%0A%0D%0AThank you for sharing your project details with me. I would love to discuss your ${share.project.project_name} project further.%0D%0A%0D%0ABest regards,%0D%0A${designer.name}`}
-                        className={cardActionClass}
+                        className={`${cardActionClass} ${actionTone.contact}`}
                         title="Contact Customer"
                       >
-                        <span className={cardActionIconClass}>
+                        <span className={`${cardActionIconClass} ${actionTone.contactIcon}`}>
                           <Mail className="h-4 w-4" />
                         </span>
                         <span className={cardActionLabelClass}>Contact Customer</span>
@@ -1056,10 +1074,10 @@ interface Quote {
                     {share.project.phone && (
                       <a
                         href={`tel:${share.project.phone}`}
-                        className={cardActionClass}
+                        className={`${cardActionClass} ${actionTone.contact}`}
                         title="Call Customer"
                       >
-                        <span className={cardActionIconClass}>
+                        <span className={`${cardActionIconClass} ${actionTone.contactIcon}`}>
                           <Phone className="h-4 w-4" />
                         </span>
                         <span className={cardActionLabelClass}>Call Customer</span>
