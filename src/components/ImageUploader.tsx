@@ -41,6 +41,11 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
       return;
     }
     
+    if (!user?.id) {
+      setError('Please sign in before uploading a layout image.');
+      return;
+    }
+
     setError(null);
     setUploading(true);
     
@@ -52,14 +57,14 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
       };
       reader.readAsDataURL(file);
       
-      // Generate a unique file name
+      // Owner-scoped path for project-images RLS: first folder must be auth.uid()
       const fileExt = file.name.split('.').pop();
       const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
-      const filePath = `${user?.id || 'anonymous'}/${fileName}`;
+      const filePath = `${user.id}/${fileName}`;
       
-      // Upload to Supabase Storage
+      // Upload to the customer project-images bucket (not designer-only ai-floor-plans)
       const { data, error } = await supabase.storage
-        .from('ai-floor-plans')
+        .from('project-images')
         .upload(filePath, file, {
           cacheControl: '3600',
           upsert: false
@@ -67,7 +72,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
       
       if (error) throw error;
       
-      // Get the public URL
+      // Get the public URL from the same bucket
       const { data: { publicUrl } } = supabase.storage
         .from('project-images')
         .getPublicUrl(data.path);
